@@ -38,6 +38,16 @@ class PasswordServiceTests {
         assertFalse(passwordService.coincide("contrasena-segura", "999999999:AAAA:AAAA"));
     }
 
+    @Test
+    void coincideOSimulaRechazaSinHashYAceptaConHashValido() {
+        String hash = passwordService.generarHash("contrasena-segura");
+
+        assertTrue(passwordService.coincideOSimula("contrasena-segura", hash));
+        assertFalse(passwordService.coincideOSimula("incorrecta", hash));
+        assertFalse(passwordService.coincideOSimula("contrasena-segura", null));
+        assertFalse(passwordService.coincideOSimula("contrasena-segura", "formato-invalido"));
+    }
+
     private String generarHash(String password, int iteraciones) throws Exception {
         byte[] salt = new byte[16];
         for (int indice = 0; indice < salt.length; indice++) {

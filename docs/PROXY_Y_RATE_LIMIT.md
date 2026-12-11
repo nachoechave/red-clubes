@@ -8,7 +8,7 @@ Red Clubes piloto soporta **una sola instancia backend**. El contador vive en me
 |---|---|
 | Dispositivo → Nginx HOST | `$remote_addr` es la IP vista por el servidor; con NAT varios usuarios pueden compartirla. El ejemplo sobrescribe X-Forwarded-For y X-Real-IP, fija Host y X-Forwarded-Proto, elimina Forwarded. |
 | Host → frontend Docker | El peer puede ser un gateway de `edge` o una dirección del host según Docker/Linux. `private` tiene gateway fijo, `edge` no. **Medir**, no copiar `DOCKER_GATEWAY`. |
-| Frontend → Spring | Peer TCP es frontend en `private`. Nginx envía X-Forwarded-For/X-Real-IP = `$remote_addr` normalizado. Spring usa `forward-headers-strategy=framework`, y el controlador pasa esa IP al rate limiter. |
+| Frontend → Spring | Peer TCP es frontend en `private`. Nginx envía X-Forwarded-For/X-Real-IP = `$remote_addr` normalizado. Spring usa `forward-headers-strategy=native` (Tomcat `RemoteIpValve`, solo desde proxies internos), de modo que `getRemoteAddr()` ya devuelve esa IP y los controladores la pasan a los rate limiters. Con `framework` la IP remota NO se reemplazaba y todos los limitadores veian la IP del contenedor Nginx. |
 
 No introducir un CDN/proxy adicional durante el piloto. Si existe, este ejemplo debe revisarse para sus IPs verificadas; no confiar en headers del cliente ni usar `0.0.0.0/0`, `::/0` o una subred completa por comodidad.
 

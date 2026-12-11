@@ -17,6 +17,7 @@ public class PasswordService {
     private static final int LONGITUD_SALT = 16;
     private static final String ALGORITMO = "PBKDF2WithHmacSHA256";
     private final SecureRandom secureRandom = new SecureRandom();
+    private volatile String hashDescartable;
 
     public String generarHash(String password) {
         byte[] salt = new byte[LONGITUD_SALT];
@@ -37,6 +38,28 @@ public class PasswordService {
         }
         byte[] hashIngresado = calcularHash(password, almacenado.salt(), almacenado.iteraciones());
         return MessageDigest.isEqual(almacenado.hash(), hashIngresado);
+    }
+
+    /**
+     * Igual que {@link #coincide}, pero cuando no hay un hash valido contra el cual comparar
+     * (usuario inexistente) ejecuta igual una verificacion completa contra un hash descartable.
+     * Asi el tiempo de respuesta no revela si un DNI existe.
+     */
+    public boolean coincideOSimula(String password, String passwordHash) {
+        if (parsear(passwordHash) == null) {
+            coincide(password, hashDescartable());
+            return false;
+        }
+        return coincide(password, passwordHash);
+    }
+
+    private String hashDescartable() {
+        String actual = hashDescartable;
+        if (actual == null) {
+            actual = generarHash("descartable-" + System.nanoTime());
+            hashDescartable = actual;
+        }
+        return actual;
     }
 
     public boolean necesitaRehash(String passwordHash) {

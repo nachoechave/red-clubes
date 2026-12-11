@@ -35,6 +35,11 @@ public class AuthController {
         authService.logout(authorizationHeader);
     }
 
+    @PostMapping("/logout-todas")
+    public void logoutTodas(@RequestHeader(value = "Authorization", required = false) String authorizationHeader) {
+        authService.logoutTodas(authorizationHeader);
+    }
+
     @PostMapping("/cambiar-password")
     public UsuarioResponse cambiarPassword(
             @RequestHeader(value = "Authorization", required = false) String authorizationHeader,
