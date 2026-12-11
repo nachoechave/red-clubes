@@ -11,4 +11,8 @@ public interface SesionUsuarioRepository extends JpaRepository<SesionUsuario, Lo
     void deleteByTokenHash(String tokenHash);
 
     long deleteByFechaExpiracionBefore(LocalDateTime limite);
+
+    long deleteByUsuarioIdAndTokenHashNot(Long usuarioId, String tokenHash);
+
+    long deleteByUsuarioId(Long usuarioId);
 }

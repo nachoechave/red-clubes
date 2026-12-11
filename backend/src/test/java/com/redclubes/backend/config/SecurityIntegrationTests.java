@@ -148,6 +148,66 @@ class SecurityIntegrationTests {
                 .andExpect(jsonPath("$.fieldErrors.password").exists());
     }
 
+    @Test
+    void cambiarPasswordCierraLasOtrasSesionesYConservaLaActual() throws Exception {
+        Usuario usuario = usuarioRepository.save(new Usuario(
+                "12345679", "Super", "Prueba", RolUsuario.SUPERUSUARIO,
+                EstadoUsuario.ACTIVO, passwordService.generarHash("clave-actual-1"), false
+        ));
+        sesionUsuarioRepository.save(new SesionUsuario(
+                sessionTokenService.hash("token-actual"), LocalDateTime.now().plusHours(1), usuario));
+        sesionUsuarioRepository.save(new SesionUsuario(
+                sessionTokenService.hash("token-otro-dispositivo"), LocalDateTime.now().plusHours(1), usuario));
+
+        mockMvc.perform(post("/api/auth/cambiar-password")
+                        .header("Authorization", "Bearer token-actual")
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"passwordActual\":\"clave-actual-1\",\"nuevaPassword\":\"clave-nueva-2\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer token-actual"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer token-otro-dispositivo"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void logoutTodasCierraTodasLasSesionesDelUsuario() throws Exception {
+        Usuario usuario = usuarioRepository.save(new Usuario(
+                "12345680", "Super", "Prueba", RolUsuario.SUPERUSUARIO,
+                EstadoUsuario.ACTIVO, "hash-no-utilizado", false
+        ));
+        sesionUsuarioRepository.save(new SesionUsuario(
+                sessionTokenService.hash("token-a"), LocalDateTime.now().plusHours(1), usuario));
+        sesionUsuarioRepository.save(new SesionUsuario(
+                sessionTokenService.hash("token-b"), LocalDateTime.now().plusHours(1), usuario));
+
+        mockMvc.perform(post("/api/auth/logout-todas").header("Authorization", "Bearer token-a"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer token-a"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer token-b"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void loginConDniInexistenteYPasswordIncorrectoResponden401Uniforme() throws Exception {
+        usuarioRepository.save(new Usuario(
+                "12345681", "Super", "Prueba", RolUsuario.SUPERUSUARIO,
+                EstadoUsuario.ACTIVO, passwordService.generarHash("clave-correcta-1"), false
+        ));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"dni\":\"99999999\",\"password\":\"cualquiera-123\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"dni\":\"12345681\",\"password\":\"cualquiera-123\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
     private String generarHashAnterior(String password) throws Exception {
         byte[] salt = new byte[16];
         for (int indice = 0; indice < salt.length; indice++) {

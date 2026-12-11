@@ -1,5 +1,7 @@
 package com.redclubes.backend.usuarios;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,10 +48,16 @@ public class AuthService {
         loginAttemptService.verifyAllowed(attemptKey);
         Usuario usuario;
         try {
-            usuario = usuarioRepository.findByDni(request.dni())
-                    .filter(usuarioEncontrado -> usuarioEncontrado.getEstado() == EstadoUsuario.ACTIVO)
-                    .filter(usuarioEncontrado -> passwordService.coincide(request.password(), usuarioEncontrado.getPasswordHash()))
-                    .orElseThrow(CredencialesInvalidasException::new);
+            Usuario candidato = usuarioRepository.findByDni(request.dni()).orElse(null);
+            // Siempre se ejecuta una verificacion PBKDF2 completa (aunque el DNI no exista) para
+            // que el tiempo de respuesta no permita enumerar DNIs registrados.
+            boolean passwordCorrecta = passwordService.coincideOSimula(
+                    request.password(),
+                    candidato == null ? null : candidato.getPasswordHash());
+            if (candidato == null || candidato.getEstado() != EstadoUsuario.ACTIVO || !passwordCorrecta) {
+                throw new CredencialesInvalidasException();
+            }
+            usuario = candidato;
         } catch (CredencialesInvalidasException exception) {
             loginAttemptService.recordFailure(attemptKey);
             throw exception;
@@ -74,6 +82,12 @@ public class AuthService {
     }
 
     public Usuario obtenerUsuarioAutenticado(String authorizationHeader) {
+        // SesionAuthenticationFilter ya valido el token de este request: se reutiliza el usuario
+        // del contexto de seguridad para no repetir la consulta de sesion en cada exigir*().
+        Authentication actual = SecurityContextHolder.getContext().getAuthentication();
+        if (actual != null && actual.isAuthenticated() && actual.getPrincipal() instanceof Usuario autenticado) {
+            return autenticado;
+        }
         String token = extraerToken(authorizationHeader);
         SesionUsuario sesion = sesionUsuarioRepository.findByTokenHash(sessionTokenService.hash(token))
                 .filter(sesionEncontrada -> sesionEncontrada.getFechaExpiracion().isAfter(LocalDateTime.now()))
@@ -188,6 +202,7 @@ public class AuthService {
                 .toList();
     }
 
+    @Transactional
     public UsuarioResponse cambiarPassword(String authorizationHeader, CambiarPasswordRequest request) {
         Usuario usuario = obtenerUsuarioAutenticado(authorizationHeader);
 
@@ -201,8 +216,19 @@ public class AuthService {
 
         usuario.setPasswordHash(passwordService.generarHash(request.nuevaPassword()));
         usuario.setDebeCambiarPassword(false);
+        Usuario guardado = usuarioRepository.save(usuario);
 
-        return usuarioResponse(usuarioRepository.save(usuario));
+        // Un cambio de contrasena invalida el resto de las sesiones (por ejemplo un token robado).
+        String tokenActualHash = sessionTokenService.hash(extraerToken(authorizationHeader));
+        sesionUsuarioRepository.deleteByUsuarioIdAndTokenHashNot(guardado.getId(), tokenActualHash);
+
+        return usuarioResponse(guardado);
+    }
+
+    @Transactional
+    public void logoutTodas(String authorizationHeader) {
+        Usuario usuario = obtenerUsuarioAutenticado(authorizationHeader);
+        sesionUsuarioRepository.deleteByUsuarioId(usuario.getId());
     }
 
     public UsuarioResponse actualizarPerfil(String authorizationHeader, ActualizarPerfilRequest request) {
