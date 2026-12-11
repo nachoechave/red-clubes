@@ -269,7 +269,9 @@ class PortalIntegrationTests {
     }
     @Test void partialPaymentsAndCancellationsUseTheAdministrativeBalance() throws Exception {
         String token = login();
-        LocalDate vencimiento = LocalDate.now(clock).plusDays(10);
+        // CobranzaService recalcula el estado con la fecha real (zona de negocio), no con el TestClock:
+        // un vencimiento basado en el reloj fijo (2026-10-26) queda VENCIDO al pasar el tiempo real.
+        LocalDate vencimiento = LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")).plusDays(10);
         cuota(ana, "2026-04", EstadoCuota.PENDIENTE, vencimiento);
         Long cuotaId = cuotas.findByClubIdAndSocioIdOrderByVencimientoDesc(bomberos.getId(), ana.getId()).getFirst().getId();
         String paymentPath = "/api/clubes/1/cuotas/" + cuotaId + "/pagos";
