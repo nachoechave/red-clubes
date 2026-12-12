@@ -1,0 +1,350 @@
+:host {
+  --hoy-tinta: #121a2b;
+  --hoy-tinta-suave: #545b6a;
+  --hoy-verde-texto: #067741;
+  --hoy-linea: #d9d6ce;
+  --hoy-display: 'Big Shoulders Display', var(--font-display);
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  margin-bottom: 40px;
+  color: var(--hoy-tinta);
+}
+
+.hoy-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  color: #fff;
+  background: var(--color-primary-dark);
+  isolation: isolate;
+}
+
+.hoy-hero::before,
+.hoy-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.hoy-hero::before {
+  background: url('/backgrounds/login-ensenada.webp') center 65% / cover no-repeat;
+}
+
+.hoy-hero::after {
+  background: linear-gradient(90deg, rgba(4, 61, 45, 0.95) 0%, rgba(7, 140, 76, 0.82) 40%, rgba(7, 140, 76, 0.2) 72%, rgba(7, 140, 76, 0) 100%);
+}
+
+.hoy-hero-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 900px;
+  padding: 28px 32px 36px;
+}
+
+.hoy-club {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hoy-escudo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--color-primary-deep);
+  font-family: var(--hoy-display);
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.hoy-escudo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hoy-titulo-club {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-family: var(--hoy-display);
+  font-size: clamp(44px, 7vw, 72px);
+  font-weight: 900;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.hoy-pregunta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hoy-pregunta label {
+  font-family: var(--hoy-display);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.hoy-busca {
+  display: flex;
+  max-width: 620px;
+  background: #fff;
+}
+
+.hoy-busca input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 56px;
+  padding: 0 18px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--hoy-tinta);
+  font: inherit;
+  font-size: 17px;
+}
+
+.hoy-busca input::placeholder {
+  color: #5b6270;
+  opacity: 1;
+}
+
+.hoy-busca button {
+  flex: none;
+  height: 56px;
+  padding: 0 24px;
+  border: 0;
+  background: var(--hoy-tinta);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hoy-atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hoy-atajos button {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 2px solid #fff;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hoy-atajos button:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.hoy-hero :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.hoy-franjas {
+  height: 14px;
+  background: repeating-linear-gradient(90deg, var(--color-primary) 0 56px, #fff 56px 112px);
+}
+
+.hoy-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.hoy-seccion h3 {
+  margin: 0;
+  font-family: var(--hoy-display);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.hoy-grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 18px;
+}
+
+.hoy-grilla-programa {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+.hoy-tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 22px;
+  border: 2px solid var(--hoy-tinta);
+  background: var(--color-surface);
+}
+
+.hoy-tarjeta h4 {
+  margin: 4px 0 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.hoy-tarjeta p {
+  margin: 0;
+}
+
+.hoy-texto-suave {
+  color: var(--hoy-tinta-suave);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.hoy-numero {
+  color: var(--hoy-verde-texto);
+  font-family: var(--hoy-display);
+  font-size: 76px;
+  font-weight: 800;
+  line-height: 0.9;
+}
+
+.hoy-hora {
+  margin-top: 4px;
+  color: var(--hoy-verde-texto);
+  font-family: var(--hoy-display);
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.hoy-etiqueta {
+  padding: 4px 0;
+  color: var(--hoy-tinta-suave);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hoy-pasado {
+  border-color: #e8e6df;
+}
+
+.hoy-pasado .hoy-etiqueta {
+  padding: 4px 10px;
+  background: #e8e6df;
+  color: #3c4350;
+}
+
+.hoy-pasado .hoy-hora,
+.hoy-pasado h4 {
+  color: var(--hoy-tinta-suave);
+}
+
+.hoy-ahora {
+  border: 4px solid var(--hoy-verde-texto);
+}
+
+.hoy-ahora .hoy-etiqueta {
+  padding: 4px 10px;
+  background: var(--hoy-verde-texto);
+  color: #fff;
+}
+
+.hoy-boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 0 20px;
+  border: 2px solid var(--hoy-tinta);
+  background: transparent;
+  color: var(--hoy-tinta);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hoy-boton:hover {
+  background: rgba(18, 26, 43, 0.06);
+}
+
+.hoy-boton-lleno {
+  background: var(--hoy-tinta);
+  color: #fff;
+}
+
+.hoy-boton-lleno:hover {
+  background: #000;
+}
+
+.hoy-vacio svg {
+  color: var(--hoy-verde-texto);
+}
+
+.hoy-error {
+  border-color: #a3281a;
+}
+
+.hoy-error svg {
+  color: #a3281a;
+}
+
+.hoy-bloque {
+  display: block;
+  background: #e8e6df;
+}
+
+@media (max-width: 760px) {
+  :host {
+    gap: 32px;
+  }
+
+  .hoy-hero-cuerpo {
+    padding: 20px 20px 28px;
+  }
+
+  .hoy-escudo {
+    width: 56px;
+    height: 56px;
+    font-size: 22px;
+  }
+
+  .hoy-busca {
+    flex-direction: column;
+  }
+
+  .hoy-busca button {
+    width: 100%;
+    height: 52px;
+  }
+
+  .hoy-atajos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hoy-seccion h3 {
+    font-size: 34px;
+  }
+}

@@ -5,6 +5,7 @@ import { SocioService } from './socios/socio.service';
 import { PagoService } from './cuotas/pago.service';
 import { CuotaService } from './cuotas/cuota.service';
 import { DashboardService } from './dashboard/dashboard.service';
+import { SolicitudesResumenService } from './solicitudes/solicitudes-resumen.service';
 
 describe('feature API services', () => {
   let http: HttpTestingController;
@@ -52,5 +53,16 @@ describe('feature API services', () => {
   it('encodes the selected dashboard period', () => {
     TestBed.inject(DashboardService).cargar(7, '2026-08').subscribe();
     http.expectOne('/api/clubes/7/dashboard?periodo=2026-08').flush({});
+  });
+
+  it('asks only for the pending request total of the club', () => {
+    let total = -1;
+    TestBed.inject(SolicitudesResumenService).pendientes(7).subscribe((pagina) => (total = pagina.total));
+    const request = http.expectOne((req) => req.url === '/api/clubes/7/solicitudes');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('estado')).toBe('PENDIENTE');
+    expect(request.request.params.get('pagina')).toBe('0');
+    request.flush({ contenido: [], pagina: 0, totalPaginas: 1, total: 3 });
+    expect(total).toBe(3);
   });
 });

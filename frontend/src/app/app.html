@@ -80,7 +80,7 @@
       </div>
     </main>
   } @else {
-  <main class="app-shell" [class.sidebar-collapsed]="!sidebarOpen()">
+  <main class="app-shell" [class.sidebar-collapsed]="!sidebarOpen()" [class.menu-movil-abierto]="menuMovilAbierto()">
     <header class="topbar">
       <button class="icon-button" type="button" [attr.aria-label]="sidebarOpen() ? 'Cerrar menu' : 'Abrir menu'" (click)="toggleSidebar()">
         <span class="hamburger"></span>
@@ -124,7 +124,7 @@
     </header>
 
     <div class="workspace">
-      <aside class="sidebar">
+      <aside class="sidebar" id="menu-movil">
         <div class="sidebar-brand">
           <img src="/brand/red-clubes-mark.png" alt="" aria-hidden="true" />
           <div><strong>Red Clubes</strong><span>Municipalidad de Ensenada</span></div>
@@ -250,13 +250,36 @@
             } @else { <p>No tenés permiso para revisar solicitudes de esta institución.</p> }
           }
           @case ('dashboard') {
-            <div class="page-head dashboard-head row">
-              <div>
-                <p class="eyebrow">{{ esSuperusuario() ? 'Centro de control municipal' : nombreClubActivo() }}</p>
-                <h2>{{ esSuperusuario() ? 'Estado general de la red' : 'Resumen de la institución' }}</h2>
-                <p>Indicadores operativos de {{ nombreClubActivo() }} para el periodo actual.</p>
+            @if (esSuperusuario()) {
+              <div class="page-head dashboard-head row">
+                <div>
+                  <p class="eyebrow">Centro de control municipal</p>
+                  <h2>Estado general de la red</h2>
+                  <p>Indicadores operativos de {{ nombreClubActivo() }} para el periodo actual.</p>
+                </div>
               </div>
-            </div>
+            } @else {
+              <app-hoy
+                [clubNombre]="nombreClubActivo()"
+                [logoUrl]="logoClubActivo()"
+                [atajos]="atajosHoy()"
+                [pendientes]="pendientesHoy()"
+                [grupos]="programaHoy()"
+                [mostrarPrograma]="seccionDisponible('actividades')"
+                [cargando]="dashboardCargando()"
+                [error]="dashboardError()"
+                (navegar)="irDesdeHoy($event)"
+                (buscar)="buscarDesdeHoy($event)"
+                (abrirGrupo)="abrirGrupoDesdeHoy($event)"
+                (reintentar)="reintentarDashboard()"
+              />
+              <div class="page-head dashboard-head row hoy-indicadores">
+                <div>
+                  <h2>Indicadores del período</h2>
+                  <p>Resumen operativo de {{ nombreClubActivo() }}.</p>
+                </div>
+              </div>
+            }
 
             <div class="metric-grid civic-kpis">
               @for (metric of metrics(); track metric.label) {
@@ -1920,6 +1943,28 @@
         }
       </section>
     </div>
+
+    <nav class="bottom-nav" aria-label="Secciones principales">
+      @for (item of itemsNavInferior(); track item.id) {
+        <button type="button" class="bottom-nav-item" [class.active]="activeSection() === item.id" [attr.aria-current]="activeSection() === item.id ? 'page' : null" (click)="goTo(item.id)">
+          <span aria-hidden="true">
+            @switch (item.id) {
+              @case ('dashboard') { <svg lucideHouse></svg> }
+              @case ('socios') { <svg lucideUsers></svg> }
+              @case ('consulta-global') { <svg lucideUsers></svg> }
+              @case ('actividades') { <svg lucideCalendarDays></svg> }
+              @case ('cuotas') { <svg lucideWalletCards></svg> }
+              @case ('deudores') { <svg lucideCirclePercent></svg> }
+            }
+          </span>
+          <span>{{ item.label }}</span>
+        </button>
+      }
+      <button type="button" class="bottom-nav-item" [class.active]="menuMovilAbierto()" [attr.aria-expanded]="menuMovilAbierto()" aria-controls="menu-movil" (click)="alternarMenuMovil()">
+        <span aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg></span>
+        <span>Más</span>
+      </button>
+    </nav>
   </main>
   }
 }
