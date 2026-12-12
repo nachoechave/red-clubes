@@ -1,0 +1,109 @@
+<header class="hoy-hero">
+  <div class="hoy-hero-cuerpo">
+    <div class="hoy-club">
+      <span class="hoy-escudo">
+        @if (logoUrl()) {
+          <img [src]="logoUrl()!" [alt]="'Escudo de ' + clubNombre()" />
+        } @else {
+          <span aria-hidden="true">{{ iniciales() }}</span>
+        }
+      </span>
+      <h2 class="hoy-titulo-club">{{ clubNombre() }}</h2>
+    </div>
+
+    <form class="hoy-pregunta" (submit)="enviar($event)" role="search">
+      <label for="hoy-consulta">¿Qué necesitás hacer?</label>
+      <div class="hoy-busca">
+        <input
+          #campo
+          id="hoy-consulta"
+          type="search"
+          autocomplete="off"
+          placeholder="Por ejemplo: cobrar la cuota de Martina Gómez"
+          [value]="consulta()"
+          (input)="consulta.set(campo.value)"
+        />
+        <button type="submit">Hacerlo</button>
+      </div>
+    </form>
+
+    @if (atajos().length > 0) {
+      <div class="hoy-atajos">
+        @for (atajo of atajos(); track atajo.texto) {
+          <button type="button" (click)="navegar.emit(atajo.seccion)">{{ atajo.texto }}</button>
+        }
+      </div>
+    }
+  </div>
+  <div class="hoy-franjas" aria-hidden="true"></div>
+</header>
+
+<section class="hoy-seccion" aria-labelledby="hoy-pendientes-titulo">
+  <h3 id="hoy-pendientes-titulo">Te están esperando</h3>
+  @if (cargando()) {
+    <div class="hoy-grilla">
+      <div class="hoy-tarjeta hoy-esqueleto" role="status" aria-busy="true">
+        <span class="hoy-bloque" style="width: 64px; height: 56px" aria-hidden="true"></span>
+        <span class="hoy-bloque" style="width: 85%; height: 18px" aria-hidden="true"></span>
+        <span class="hoy-bloque" style="width: 60%; height: 14px" aria-hidden="true"></span>
+        <span class="hoy-texto-suave">Buscando tus pendientes…</span>
+      </div>
+    </div>
+  } @else if (error()) {
+    <div class="hoy-grilla">
+      <div class="hoy-tarjeta hoy-error" role="alert">
+        <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18v.5" /></svg>
+        <strong>No pudimos cargar los pendientes</strong>
+        <span class="hoy-texto-suave">Revisá la conexión y probá de nuevo. No se perdió nada de lo que cargaste.</span>
+        <button class="hoy-boton hoy-boton-lleno" type="button" (click)="reintentar.emit()">Reintentar</button>
+      </div>
+    </div>
+  } @else if (pendientes().length === 0) {
+    <div class="hoy-grilla">
+      <div class="hoy-tarjeta hoy-vacio">
+        <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9" /><path d="M7.5 12.5l3 3 6-6.5" /></svg>
+        <strong>Hoy no tenés nada pendiente</strong>
+        <span class="hoy-texto-suave">Cuando alguien pida asociarse o deba cuotas, lo vas a ver acá.</span>
+      </div>
+    </div>
+  } @else {
+    <div class="hoy-grilla">
+      @for (pendiente of pendientes(); track pendiente.id; let primero = $first) {
+        <article class="hoy-tarjeta">
+          <span class="hoy-numero">{{ pendiente.numero }}</span>
+          <h4>{{ pendiente.titulo }}</h4>
+          <p class="hoy-texto-suave">{{ pendiente.detalle }}</p>
+          <button class="hoy-boton" [class.hoy-boton-lleno]="primero" type="button" (click)="navegar.emit(pendiente.seccion)">{{ pendiente.accion }}</button>
+        </article>
+      }
+    </div>
+  }
+</section>
+
+@if (mostrarPrograma() && !cargando()) {
+  <section class="hoy-seccion" aria-labelledby="hoy-programa-titulo">
+    <h3 id="hoy-programa-titulo">Programa de hoy</h3>
+    @if (grupos().length === 0) {
+      <div class="hoy-grilla">
+        <div class="hoy-tarjeta hoy-vacio">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+          <strong>Hoy no hay grupos en el programa</strong>
+          <span class="hoy-texto-suave">Los grupos aparecen acá en los días en que tienen entrenamiento.</span>
+          <button class="hoy-boton" type="button" (click)="navegar.emit('actividades')">Ver todos los grupos</button>
+        </div>
+      </div>
+    } @else {
+      <div class="hoy-grilla hoy-grilla-programa">
+        @for (grupo of grupos(); track grupo.id) {
+          <article class="hoy-tarjeta" [class.hoy-pasado]="grupo.estado === 'pasado'" [class.hoy-ahora]="grupo.estado === 'ahora'">
+            <span class="hoy-etiqueta">{{ etiquetas[grupo.estado] }}</span>
+            <span class="hoy-hora">{{ grupo.hora }}</span>
+            <h4>{{ grupo.nombre }}</h4>
+            <p class="hoy-texto-suave">{{ grupo.detalle }}</p>
+            <button class="hoy-boton" [class.hoy-boton-lleno]="grupo.estado === 'ahora'" type="button" (click)="abrirGrupo.emit(grupo)">{{ grupo.accion }}</button>
+          </article>
+        }
+      </div>
+    }
+  </section>
+}

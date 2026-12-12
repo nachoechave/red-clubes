@@ -1768,3 +1768,110 @@ tbody tr:hover {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+
+/* Navegación inferior en celular */
+.bottom-nav {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .bottom-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    display: flex;
+    background: #121a2b;
+    border-top: 3px solid #4ade9a;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .bottom-nav-item {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 60px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 2px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .bottom-nav-item > span:first-child {
+    display: inline-flex;
+  }
+
+  .bottom-nav-item svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .bottom-nav-item > span:last-child {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bottom-nav-item.active {
+    color: #4ade9a;
+    font-weight: 600;
+  }
+
+  .bottom-nav-item:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -3px;
+  }
+
+  .app-shell .topbar {
+    grid-template-columns: 1fr auto;
+  }
+
+  .app-shell .topbar > .icon-button {
+    display: none;
+  }
+
+  .app-shell .sidebar {
+    display: none;
+  }
+
+  .app-shell.menu-movil-abierto .sidebar {
+    position: fixed;
+    right: 0;
+    bottom: 63px;
+    left: 0;
+    z-index: 45;
+    display: block;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 12px;
+    border-top: 1px solid var(--color-border);
+    border-bottom: 0;
+    background: var(--color-surface);
+    box-shadow: 0 -12px 32px rgba(24, 33, 30, 0.14);
+  }
+
+  .app-shell.menu-movil-abierto .sidebar-nav {
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .app-shell.menu-movil-abierto .sidebar .nav-item {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .app-shell .content-panel {
+    padding-bottom: 96px;
+  }
+}

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
@@ -21,6 +21,9 @@ import { ReporteService } from './features/reportes/reporte.service';
 import { UsuarioService } from './features/usuarios/usuario.service';
 import { ApiErrorStore } from './core/errors/api-error.store';
 import { SolicitudesComponent } from './features/solicitudes/solicitudes';
+import { SolicitudesResumenService } from './features/solicitudes/solicitudes-resumen.service';
+import { HoyComponent } from './features/hoy/hoy';
+import { AtajoHoy, GrupoHoy, PendienteHoy, plural, programaDeHoy, resolverBusqueda } from './features/hoy/hoy.logic';
 import { ModuloClub, NombreParticipantes, TipoGrupo } from './core/models/gestion.models';
 import { etiquetaParticipantes, moduloHabilitado, seccionHabilitada, TIPOS_GRUPO, MODULOS_LEGACY } from './core/models/club-config';
 import {
@@ -77,6 +80,7 @@ const lucideIcons = [
     ReactiveFormsModule,
     RouterOutlet,
     SolicitudesComponent,
+    HoyComponent,
     ...lucideIcons,
   ],
   templateUrl: './app.html',
@@ -94,6 +98,8 @@ export class App {
   private readonly pagoService = inject(PagoService);
   private readonly asistenciaService = inject(AsistenciaService);
   private readonly dashboardService = inject(DashboardService);
+  private readonly solicitudesResumenService = inject(SolicitudesResumenService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly reporteService = inject(ReporteService);
   private readonly usuarioService = inject(UsuarioService);
   private readonly formBuilder = inject(FormBuilder);
@@ -170,6 +176,10 @@ export class App {
   protected cuotasCargadas = signal(false);
   protected asistencia = signal<AsistenciaVista[]>([]);
   protected dashboard = signal<DashboardData | null>(null);
+  protected dashboardError = signal('');
+  protected solicitudesPendientes = signal(0);
+  protected ahora = signal(new Date());
+  protected menuMovilAbierto = signal(false);
   protected reportes = signal<ReportesData | null>(null);
   protected usuarioError = signal('');
   protected clubError = signal('');
@@ -321,6 +331,8 @@ export class App {
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       takeUntilDestroyed(),
     ).subscribe((event) => this.activarSeccionDesdeUrl(event.urlAfterRedirects));
+    const reloj = setInterval(() => this.ahora.set(new Date()), 60_000);
+    this.destroyRef.onDestroy(() => clearInterval(reloj));
     this.restaurarSesion();
   }
 
@@ -522,6 +534,34 @@ export class App {
   });
 
   protected actividadesProximasDelClub = computed(() => this.dashboard()?.proximasActividades ?? []);
+
+  protected atajosHoy = computed<AtajoHoy[]>(() => [
+    { texto: 'Registrar un pago', seccion: 'cuotas' },
+    { texto: 'Anotar un socio', seccion: 'nuevo-socio' },
+    { texto: 'Tomar asistencia', seccion: 'asistencias' },
+    { texto: 'Ver quién debe', seccion: this.esBomberos() ? 'deudores' : 'cuotas' },
+  ].filter((atajo) => this.seccionDisponible(atajo.seccion)));
+  protected pendientesHoy = computed<PendienteHoy[]>(() => {
+    const pendientes: PendienteHoy[] = [];
+    const solicitudes = this.solicitudesPendientes();
+    if (solicitudes > 0 && this.esAdministradorClubActual() && this.moduloActivo('PARTICIPANTES')) {
+      pendientes.push({ id: 'solicitudes', numero: solicitudes, titulo: `${solicitudes} ${plural(solicitudes, 'persona quiere hacerse socia', 'personas quieren hacerse socias')}`, detalle: 'Llegaron por el formulario de la web y esperan tu revisión', accion: 'Revisar', seccion: 'solicitudes' });
+    }
+    if (this.moduloActivo('CUOTAS') && this.cuotasCargadas()) {
+      const morosos = this.sociosMorosos();
+      if (morosos > 0) {
+        pendientes.push({ id: 'morosos', numero: morosos, titulo: `${morosos} ${plural(morosos, 'socio debe', 'socios deben')} cuotas`, detalle: 'Revisá quién debe y cuánto', accion: 'Ver quién debe', seccion: this.esBomberos() ? 'deudores' : 'cuotas' });
+      }
+      const vencidas = this.cuotas().filter((cuota) => cuota.estado === 'VENCIDA').length;
+      if (vencidas > 0) {
+        pendientes.push({ id: 'vencidas', numero: vencidas, titulo: `${vencidas} ${plural(vencidas, 'cuota vencida', 'cuotas vencidas')}`, detalle: `${this.formatearImporte(this.deudaPorEstado().vencida)} para cobrar`, accion: 'Ver cuotas', seccion: 'cuotas' });
+      }
+    }
+    return pendientes;
+  });
+  protected programaHoy = computed<GrupoHoy[]>(() => programaDeHoy(this.actividades(), this.ahora(), (actividad) => this.asistenciaDisponible(actividad)));
+  protected dashboardCargando = computed(() => this.dashboard() === null && !this.dashboardError());
+  protected itemsNavInferior = computed(() => this.navItems().filter((item) => ['dashboard', 'socios', 'actividades', 'cuotas', 'deudores', 'consulta-global'].includes(item.id)).slice(0, 4));
   protected cuotasPendientesDelClub = computed(() => this.cuotasCargadas() ? this.cuotas().filter((cuota) => cuota.estado !== 'PAGADA').slice(0, 4) : this.dashboard()?.cuotasPendientes ?? []);
   protected sociosRecientesDelClub = computed(() => this.dashboard()?.sociosRecientes ?? []);
   protected sociosActivosClub = computed(() => this.socios().filter((socio) => socio.estado === 'ACTIVO').length);
@@ -694,6 +734,7 @@ export class App {
   }
 
   protected goTo(section: string): void {
+    this.menuMovilAbierto.set(false);
     if (!this.seccionDisponible(section)) section = this.currentUser()?.rol === 'CONSULTOR_GLOBAL' ? 'consulta-global' : 'configuracion';
     void this.router.navigateByUrl(section === 'nuevo-socio' ? '/socios/nuevo' : `/${section}`);
   }
@@ -2030,10 +2071,62 @@ export class App {
     if (!clubId) {
       return;
     }
+    this.dashboardError.set('');
     this.dashboardService.cargar(clubId, this.periodoActualIso()).subscribe({
       next: (dashboard) => this.dashboard.set(dashboard),
-      error: () => this.dataError.set('No se pudo cargar el dashboard.'),
+      error: () => {
+        this.dashboardError.set('No se pudo cargar el dashboard.');
+        this.dataError.set('No se pudo cargar el dashboard.');
+      },
     });
+    this.cargarSolicitudesPendientes(clubId);
+  }
+
+  private cargarSolicitudesPendientes(clubId: number): void {
+    this.solicitudesPendientes.set(0);
+    if (!this.esAdministradorClubActual() || !this.moduloActivo('PARTICIPANTES')) {
+      return;
+    }
+    this.solicitudesResumenService.pendientes(clubId).subscribe({
+      next: (pagina) => { if (this.clubActivoId() === clubId) this.solicitudesPendientes.set(pagina.total); },
+      error: () => this.solicitudesPendientes.set(0),
+    });
+  }
+
+  protected reintentarDashboard(): void {
+    this.dataError.set('');
+    this.cargarDashboard();
+  }
+
+  protected irDesdeHoy(seccion: string): void {
+    this.goTo(seccion);
+  }
+
+  protected buscarDesdeHoy(texto: string): void {
+    const resultado = resolverBusqueda(texto, (seccion) => this.seccionDisponible(seccion));
+    if (!resultado) return;
+    if (resultado.tipo === 'seccion') {
+      this.goTo(resultado.seccion);
+      return;
+    }
+    if (this.seccionDisponible('socios')) {
+      this.socioBusqueda.set(resultado.texto);
+      this.goTo('socios');
+    }
+  }
+
+  protected abrirGrupoDesdeHoy(grupo: GrupoHoy): void {
+    const actividad = this.actividades().find((item) => item.id === grupo.id);
+    if (!actividad) return;
+    if (grupo.tipoAccion === 'asistencia') {
+      this.seleccionarActividadAsistencia(actividad);
+      return;
+    }
+    void this.router.navigateByUrl(`/actividades/${actividad.id}`);
+  }
+
+  protected alternarMenuMovil(): void {
+    this.menuMovilAbierto.update((abierto) => !abierto);
   }
 
   private cargarReportes(): void {
