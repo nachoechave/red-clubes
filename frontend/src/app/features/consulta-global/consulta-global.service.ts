@@ -14,7 +14,7 @@ export interface SocioConsulta {
   clubId: number;
   nombre: string;
   apellido: string;
-  dni: string;
+  dni: string | null;
   numeroSocio: number | null;
   estado: string;
   telefono: string | null;

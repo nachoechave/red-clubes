@@ -235,7 +235,7 @@
                 <tbody>
                   @for (socio of consultaFiltrados(); track socio.id) {
                     <tr><td>{{ consultaClubNombre(socio.clubId) }}</td><td>{{ socio.nombre }} {{ socio.apellido }}</td>
-                      <td>{{ socio.numeroSocio ?? '—' }}</td><td>{{ socio.dni }}</td><td>{{ socio.estado }}</td>
+                      <td>{{ socio.numeroSocio ?? '—' }}</td><td>{{ socio.dni ?? 'Sin DNI' }}</td><td>{{ socio.estado }}</td>
                       <td>{{ socio.telefono || '—' }}</td><td>{{ socio.email || '—' }}</td>
                       <td>{{ socio.direccion || '—' }}</td><td>{{ socio.mesesPagadosHistoricos }}</td>
                       <td>{{ socio.mesesPendientesHistoricos }}</td></tr>
@@ -473,10 +473,10 @@
                       <tr><th>Nombre</th><th>DNI</th><th>Edad</th><th>Telefono</th><th>Estado</th>@if (moduloActivo('CUOTAS')) { <th>Cuota</th> }<th>Grupos</th><th>Acciones</th></tr>
                     </thead>
                     <tbody>
-                      @for (socio of sociosFiltrados(); track socio.dni) {
+                      @for (socio of sociosFiltrados(); track socio.id) {
                         <tr class="selectable-row" [class.selected]="socioPreview()!.id === socio.id" (click)="prepararInscripcionesSocio(socio)">
                           <td><span class="table-person"><span class="member-photo small">{{ socioAvatarIniciales(socio) }}</span>{{ socio.nombre }} {{ socio.apellido }}</span></td>
-                          <td>{{ socio.dni }}</td>
+                          <td>{{ socio.dni ?? 'Sin DNI' }}</td>
                           <td>{{ socioEdadTexto(socio) }}</td>
                           <td>{{ socio.telefono }}</td>
                           <td><span class="badge" [class.inactive]="socio.estado === 'INACTIVO'">{{ socio.estado === 'ACTIVO' ? 'Activo' : 'Inactivo' }}</span></td>
@@ -520,7 +520,7 @@
                   <div class="preview-section">
                     <h3>Informacion personal</h3>
                     <dl class="preview-list">
-                      <div><dt>DNI</dt><dd>{{ socioPreview()!.dni }}</dd></div>
+                      <div><dt>DNI</dt><dd>{{ socioPreview()!.dni ?? 'Sin DNI' }}</dd></div>
                       <div><dt>Fecha de nacimiento</dt><dd>{{ socioNacimientoTexto(socioPreview()!) }}</dd></div>
                       <div><dt>Telefono</dt><dd>{{ socioPreview()!.telefono || 'Sin telefono' }}</dd></div>
                       <div><dt>Email</dt><dd>{{ socioPreview()!.email || 'Sin email' }}</dd></div>
@@ -749,7 +749,7 @@
               <div class="form-grid">
                 <label><span>Nombre</span><input name="nuevoSocioNombre" placeholder="Ingresa el nombre" [(ngModel)]="nuevoSocioForm.nombre" required /></label>
                 <label><span>Apellido</span><input name="nuevoSocioApellido" placeholder="Ingresa el apellido" [(ngModel)]="nuevoSocioForm.apellido" required /></label>
-                <label><span>DNI</span><input name="nuevoSocioDni" placeholder="Ingresa el DNI" [(ngModel)]="nuevoSocioForm.dni" required /></label>
+                <label><span>DNI</span><input name="nuevoSocioDni" placeholder="Opcional" [(ngModel)]="nuevoSocioForm.dni" /></label>
                 <label><span>Email</span><input type="email" name="nuevoSocioEmail" placeholder="Ingresa el email" [(ngModel)]="nuevoSocioForm.email" /></label>
                 <label><span>Fecha de nacimiento</span><input type="date" name="nuevoSocioFechaNacimiento" [(ngModel)]="nuevoSocioForm.fechaNacimiento" /></label>
                 <label><span>Telefono</span><input name="nuevoSocioTelefono" placeholder="Ingresa el telefono" [(ngModel)]="nuevoSocioForm.telefono" /></label>
@@ -1078,7 +1078,7 @@
                   @for (socio of sociosFiltrados(); track socio.id) {
                     <tr>
                       <td><span class="table-person"><span class="member-photo small">{{ socioAvatarIniciales(socio) }}</span><strong>{{ socio.nombre }} {{ socio.apellido }}</strong></span></td>
-                      <td>{{ socio.dni }}</td>
+                      <td>{{ socio.dni ?? 'Sin DNI' }}</td>
                       <td><div class="activity-chip-list">@for (actividad of socioActividadesPreview(socio); track actividad.nombre) { <span class="club-chip">{{ actividad.nombre }}</span> } @empty { <span class="muted-cell-inline">Sin grupos</span> }</div></td>
                       <td><span class="badge" [class.inactive]="socio.estado === 'INACTIVO'">{{ socio.estado }}</span></td>
                       <td><button class="secondary-action compact" type="button" (click)="prepararInscripcionesSocio(socio); goTo('socios')">Gestionar inscripcion</button></td>
@@ -1111,7 +1111,7 @@
                 <select [(ngModel)]="selectedMember">
                   <option value="TODOS">Todos</option>
                   @for (socio of socios(); track socio.id) {
-                    <option [value]="socio.id">{{ socio.nombre }} {{ socio.apellido }} ({{ socio.dni }})</option>
+                    <option [value]="socio.id">{{ socio.nombre }} {{ socio.apellido }} {{ socio.dni ? '(' + socio.dni + ')' : '' }}</option>
                   }
                 </select>
               </label>

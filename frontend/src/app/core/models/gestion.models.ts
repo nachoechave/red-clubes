@@ -47,7 +47,7 @@ export interface SocioVista {
   clubId: number;
   nombre: string;
   apellido: string;
-  dni: string;
+  dni: string | null;
   email: string;
   fechaNacimiento?: string | null;
   fechaAlta?: string | null;

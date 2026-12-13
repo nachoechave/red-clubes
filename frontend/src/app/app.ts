@@ -144,7 +144,7 @@ export class App {
     const q = this.consultaBusqueda().trim().toLowerCase();
     const club = this.consultaClubId();
     return this.consultaSocios().filter(s => (club === null || s.clubId === club) &&
-      (!q || `${s.nombre} ${s.apellido} ${s.dni} ${s.numeroSocio ?? ''}`.toLowerCase().includes(q)));
+      (!q || `${s.nombre} ${s.apellido} ${s.dni ?? ''} ${s.numeroSocio ?? ''}`.toLowerCase().includes(q)));
   });
   protected consultaClubNombre(id: number): string { return this.consultaClubes().find(c => c.id === id)?.nombre ?? 'Institución'; }
   protected consultaTotalSocios = computed(() => this.consultaClubes().reduce((n, c) => n + c.sociosTotales, 0));
@@ -390,7 +390,7 @@ export class App {
       const coincideApellido = !apellido || socio.apellido.toLowerCase().includes(apellido);
       const coincideActividad = actividad === 'TODAS' || this.socioActividadesPreview(socio).some((item) => item.nombre === actividad);
       const coincideEdad = edad === 'TODOS' || this.coincideRangoEdad(this.socioEdad(socio), edad);
-      const texto = `${socio.nombre} ${socio.apellido} ${socio.dni} ${socio.telefono}`.toLowerCase();
+      const texto = `${socio.nombre} ${socio.apellido} ${socio.dni ?? ''} ${socio.telefono}`.toLowerCase();
       return coincideEstado && coincideApellido && coincideActividad && coincideEdad && (!busqueda || texto.includes(busqueda));
     });
   });
@@ -469,7 +469,7 @@ export class App {
 
     return this.socios()
       .filter((socio) => {
-        const texto = `${socio.nombre} ${socio.apellido} ${socio.dni} ${socio.telefono}`.toLowerCase();
+        const texto = `${socio.nombre} ${socio.apellido} ${socio.dni ?? ''} ${socio.telefono}`.toLowerCase();
         return !busqueda || texto.includes(busqueda);
       })
       .map((socio) => {
@@ -480,7 +480,7 @@ export class App {
         return {
           socioId: socio.id,
           socioNombre: `${socio.nombre} ${socio.apellido}`,
-          socioDni: socio.dni,
+          socioDni: socio.dni ?? '',
           estado: pendientes === 0 ? 'AL_DIA' : 'NO_AL_DIA',
           pendientes,
           ultimoMes: ultimaCuota?.mes ?? 'Sin cuotas',
@@ -1154,7 +1154,7 @@ export class App {
   protected editarSocio(socio: SocioVista): void {
     this.dataError.set('');
     this.socioEditando.set(socio);
-    this.socioForm = { ...socio };
+    this.socioForm = { ...socio, dni: socio.dni ?? '' };
   }
 
   protected prepararInscripcionesSocio(socio: SocioVista): void {
@@ -1171,15 +1171,15 @@ export class App {
     }
     this.dataError.set('');
 
-    if (!this.socioForm.nombre.trim() || !this.socioForm.apellido.trim() || !this.socioForm.dni.trim()) {
-      this.dataError.set('Completa nombre, apellido y DNI para guardar los cambios.');
+    if (!this.socioForm.nombre.trim() || !this.socioForm.apellido.trim()) {
+      this.dataError.set('Completa nombre y apellido para guardar los cambios.');
       return;
     }
 
     const payload = {
       nombre: this.socioForm.nombre.trim(),
       apellido: this.socioForm.apellido.trim(),
-      dni: this.socioForm.dni.trim(),
+      dni: (this.socioForm.dni ?? '').trim() || null,
       email: this.socioForm.email.trim(),
       fechaNacimiento: this.normalizarFechaFormulario(this.socioForm.fechaNacimiento),
       telefono: this.socioForm.telefono.trim(),
@@ -1203,15 +1203,15 @@ export class App {
     const clubId = this.clubActivoId();
     this.dataError.set('');
 
-    if (!clubId || !this.nuevoSocioForm.nombre.trim() || !this.nuevoSocioForm.apellido.trim() || !this.nuevoSocioForm.dni.trim()) {
-      this.dataError.set('Completa nombre, apellido y DNI para guardar el socio.');
+    if (!clubId || !this.nuevoSocioForm.nombre.trim() || !this.nuevoSocioForm.apellido.trim()) {
+      this.dataError.set('Completa nombre y apellido para guardar el socio.');
       return;
     }
 
     const payload = {
       nombre: this.nuevoSocioForm.nombre.trim(),
       apellido: this.nuevoSocioForm.apellido.trim(),
-      dni: this.nuevoSocioForm.dni.trim(),
+      dni: (this.nuevoSocioForm.dni ?? '').trim() || null,
       email: this.nuevoSocioForm.email.trim(),
       fechaNacimiento: this.normalizarFechaFormulario(this.nuevoSocioForm.fechaNacimiento),
       telefono: this.nuevoSocioForm.telefono.trim(),

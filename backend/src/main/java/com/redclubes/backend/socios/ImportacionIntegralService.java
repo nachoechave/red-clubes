@@ -158,7 +158,7 @@ public class ImportacionIntegralService {
         Map<String,Socio> existentes=new HashMap<>();
         Map<Integer,String> numerosUsados=new HashMap<>();
         for(Socio s:socios.findByClubId(clubId)){
-            existentes.put(s.getDni(),s);
+            if(s.getDni()!=null)existentes.put(s.getDni(),s);
             if(s.getNumeroSocio()!=null)numerosUsados.put(s.getNumeroSocio(),s.getDni());
         }
         int nuevos=0, yaExistentes=0, omitidos=0;
@@ -166,8 +166,8 @@ public class ImportacionIntegralService {
             Socio registrado=existentes.get(f.dni());
             if(registrado==null)nuevos++;else yaExistentes++;
             if(f.numeroSocio()!=null && numerosUsados.containsKey(f.numeroSocio()) &&
-                    !numerosUsados.get(f.numeroSocio()).equals(f.dni())) {
-                errores.add(new ErrorFila(f.numero(),"Número de socio pertenece a otro DNI"));
+                    !java.util.Objects.equals(numerosUsados.get(f.numeroSocio()),f.dni())) {
+                errores.add(new ErrorFila(f.numero(),"Número de socio pertenece a otro socio"));
             }
             if(registrado!=null && f.numeroSocio()!=null && registrado.getNumeroSocio()!=null &&
                     !f.numeroSocio().equals(registrado.getNumeroSocio())) {

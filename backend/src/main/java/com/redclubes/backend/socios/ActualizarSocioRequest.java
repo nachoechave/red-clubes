@@ -15,8 +15,7 @@ public record ActualizarSocioRequest(
         @NotBlank(message = "El apellido es obligatorio")
         @Size(min = 2, max = 50, message = "El apellido debe tener entre 2 y 50 caracteres")
         String apellido,
-        @NotBlank(message = "El DNI es obligatorio")
-        @Pattern(regexp = "\\d{7,10}", message = "El DNI debe contener entre 7 y 10 digitos")
+        @Pattern(regexp = "(\\d{7,10})?", message = "El DNI debe contener entre 7 y 10 digitos")
         String dni,
         @NotBlank(message = "El estado es obligatorio")
         @Pattern(regexp = "ACTIVO|INACTIVO", message = "El estado debe ser ACTIVO o INACTIVO")

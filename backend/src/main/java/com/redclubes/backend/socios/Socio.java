@@ -26,7 +26,6 @@ public class Socio {
     @Size(min = 2, max = 50, message = "El apellido debe tener entre 2 y 50 caracteres")
     private String apellido;
 
-    @NotBlank(message = "El DNI es obligatorio")
     @Size(min = 7, max = 10, message = "El DNI debe tener entre 7 y 10 caracteres")
     private String dni;
 
@@ -61,7 +60,7 @@ public class Socio {
         this.id = id;
         this.nombre = nombre;
         this.apellido = apellido;
-        this.dni = dni;
+        this.dni = normalizarDni(dni);
         this.estado = estado;
     }
 
@@ -138,7 +137,7 @@ public class Socio {
     }
 
     public void setDni(String dni) {
-        this.dni = dni;
+        this.dni = normalizarDni(dni);
     }
 
     public void setEstado(String estado) {
@@ -183,5 +182,13 @@ public class Socio {
 
     public void setEmergenciaRelacion(String emergenciaRelacion) {
         this.emergenciaRelacion = emergenciaRelacion;
+    }
+
+    private static String normalizarDni(String dni) {
+        if (dni == null) {
+            return null;
+        }
+        String limpio = dni.trim();
+        return limpio.isEmpty() ? null : limpio;
     }
 }
