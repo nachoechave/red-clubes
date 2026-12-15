@@ -5,8 +5,8 @@
   </div>
   <button class="primary-action compact" type="button" (click)="nuevoParticipante()">+ Nuevo participante</button>
 </div>
-@if (error() && !socioEditando()) {
-  <p class="form-error panel-error" role="alert">{{ error() }}</p>
+@if (mensajeError() && !socioEditando()) {
+  <p class="form-error panel-error" role="alert">{{ mensajeError() }}</p>
 }
 <div class="socios-layout">
   <div class="socios-main">
@@ -198,8 +198,8 @@
         <button class="icon-button" type="button" aria-label="Cerrar" (click)="cerrarEdicion()">X</button>
       </div>
       <form class="settings-form" (ngSubmit)="guardarEdicion()">
-        @if (error()) {
-          <p class="form-error panel-error">{{ error() }}</p>
+        @if (mensajeError()) {
+          <p class="form-error panel-error">{{ mensajeError() }}</p>
         }
         <div class="form-grid">
           <label><span>Nombre</span><input name="socioNombre" [(ngModel)]="socioForm.nombre" /></label>

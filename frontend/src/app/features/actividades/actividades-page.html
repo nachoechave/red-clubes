@@ -4,8 +4,8 @@
     <p>Gestiona los grupos de este club</p>
   </div>
 </div>
-@if (error()) {
-  <p class="form-error panel-error">{{ error() }}</p>
+@if (mensajeError()) {
+  <p class="form-error panel-error">{{ mensajeError() }}</p>
 }
 @if (detalle()) {
   <article class="activity-hero">

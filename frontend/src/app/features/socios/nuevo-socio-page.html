@@ -6,8 +6,8 @@
   <div class="breadcrumbs">Inicio / {{ participantesLabel() }} / Nuevo</div>
 </div>
 <form class="member-form" (ngSubmit)="guardar()">
-  @if (error()) {
-    <p class="form-error panel-error">{{ error() }}</p>
+  @if (mensajeError()) {
+    <p class="form-error panel-error">{{ mensajeError() }}</p>
   }
   <div class="form-grid">
     <label><span>Nombre</span><input name="nuevoSocioNombre" placeholder="Ingresá el nombre" [(ngModel)]="form.nombre" required /></label>

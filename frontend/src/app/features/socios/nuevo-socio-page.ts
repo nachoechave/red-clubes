@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ClubContextStore } from '../../core/club/club-context.store';
@@ -20,6 +20,8 @@ export class NuevoSocioPage {
   protected readonly participantesLabel = this.club.participantesLabel;
   protected readonly nombreClubActivo = this.club.nombreClubActivo;
   protected readonly error = signal('');
+  /** El error propio de la pantalla o, si no hay, el de la última carga de datos del club. */
+  protected readonly mensajeError = computed(() => this.error() || this.club.errorCarga());
   protected form: SocioVista = crearSocioVacio(null);
   private guardando = false;
 

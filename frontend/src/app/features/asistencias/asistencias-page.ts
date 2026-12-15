@@ -32,6 +32,8 @@ export class AsistenciasPage {
   protected readonly busqueda = signal('');
   protected readonly estadoFiltro = signal('TODOS');
   protected readonly error = signal('');
+  /** El error propio de la pantalla o, si no hay, el de la última carga de datos del club. */
+  protected readonly mensajeError = computed(() => this.error() || this.club.errorCarga());
   protected readonly mensaje = signal('');
 
   protected readonly actividad = computed(() => this.actividades().find((actividad) => actividad.id === this.actividadId()) ?? null);

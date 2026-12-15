@@ -57,6 +57,8 @@ export class SociosPage {
   protected readonly estadoMensualDeclarado = estadoMensualDeclarado;
 
   protected readonly error = signal('');
+  /** El error propio de la pantalla o, si no hay, el de la última carga de datos del club. */
+  protected readonly mensajeError = computed(() => this.error() || this.club.errorCarga());
   protected readonly socioEditando = signal<SocioVista | null>(null);
   protected socioForm: SocioVista = crearSocioVacio(null);
 

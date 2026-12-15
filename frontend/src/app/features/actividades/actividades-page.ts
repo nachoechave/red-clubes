@@ -56,6 +56,8 @@ export class ActividadesPage {
   protected readonly puedeOperarClubActual = computed(() => this.club.puedeOperarClubActual());
 
   protected readonly error = signal('');
+  /** El error propio de la pantalla o, si no hay, el de la última carga de datos del club. */
+  protected readonly mensajeError = computed(() => this.error() || this.club.errorCarga());
   protected readonly grupoTipoFiltro = signal<TipoGrupo | 'TODOS'>('TODOS');
   protected readonly gruposVisibles = computed(() => this.club.actividades().filter((grupo) =>
     this.tiposGrupo().some((tipo) => tipo.tipo === (grupo.tipo ?? 'ACTIVIDAD'))

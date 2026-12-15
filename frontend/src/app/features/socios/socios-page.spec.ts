@@ -85,6 +85,16 @@ describe('Socios', () => {
     expect(fixture.nativeElement.querySelector('[role=alert]')?.textContent).toContain('No se pudo cambiar el estado');
   });
 
+  it('muestra el error de carga de datos del club, en el listado y en el alta', () => {
+    club.errorCarga.set('No se pudieron cargar los socios.');
+    const listado = TestBed.createComponent(SociosPage);
+    listado.detectChanges();
+    expect(listado.nativeElement.querySelector('[role=alert]')?.textContent).toContain('No se pudieron cargar los socios.');
+    const alta = TestBed.createComponent(NuevoSocioPage);
+    alta.detectChanges();
+    expect(alta.nativeElement.querySelector('.form-error')?.textContent).toContain('No se pudieron cargar los socios.');
+  });
+
   it('al cambiar de club descarta una importación ya validada', () => {
     const fixture = TestBed.createComponent(SociosPage);
     fixture.detectChanges();
