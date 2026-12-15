@@ -1,19 +1,40 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Subject } from 'rxjs';
+import { AuthSessionStore } from '../auth/auth-session.store';
 import { ClubAsignado } from '../auth/auth.models';
-import { ActividadVista, ClubVista, ModuloClub, SocioVista } from '../models/gestion.models';
+import { ActividadVista, ClubVista, CuotaVista, DashboardData, ModuloClub, SocioVista } from '../models/gestion.models';
 import { etiquetaParticipantes, moduloHabilitado } from '../models/club-config';
+import type { HistorialCuotaImportada } from '../../features/socios/socio.service';
+
+/** Pedidos de las pantallas al shell para que vuelva a cargar datos del club. */
+export type RecargaClub =
+  | { tipo: 'todo'; socioSeleccionadoId?: number }
+  | { tipo: 'grupos' };
 
 /**
  * Estado del club activo que comparten el shell (App) y las pantallas que se cargan por ruta.
- * App sigue siendo quien carga estos datos; las pantallas los leen desde acá.
+ * App es quien carga estos datos; las pantallas los leen desde acá y, cuando cambian algo,
+ * piden una recarga con `recargar()`.
  */
 @Injectable({ providedIn: 'root' })
 export class ClubContextStore {
+  private readonly sesion = inject(AuthSessionStore);
+  private readonly recargas = new Subject<RecargaClub>();
+  /** App escucha esto y vuelve a pedir los datos al backend. */
+  readonly recargas$ = this.recargas.asObservable();
+
   readonly clubesDisponibles = signal<ClubAsignado[]>([]);
   readonly clubActivoId = signal<number | null>(null);
   readonly clubes = signal<ClubVista[]>([]);
   readonly socios = signal<SocioVista[]>([]);
   readonly actividades = signal<ActividadVista[]>([]);
+  /** Grupos en los que está inscripto cada participante, por id de participante. */
+  readonly socioActividades = signal<Record<number, ActividadVista[]>>({});
+  readonly cuotas = signal<CuotaVista[]>([]);
+  readonly cuotasCargadas = signal(false);
+  /** Meses declarados en las importaciones CSV históricas (no son cobros contables). */
+  readonly historialIntegral = signal<HistorialCuotaImportada[]>([]);
+  readonly dashboard = signal<DashboardData | null>(null);
 
   readonly clubActual = computed(() => this.clubes().find((club) => club.id === this.clubActivoId()));
   readonly participantesLabel = computed(() => etiquetaParticipantes(this.clubActual()));
@@ -21,9 +42,29 @@ export class ClubContextStore {
     const clubActivoId = this.clubActivoId();
     return this.clubesDisponibles().find((club) => club.clubId === clubActivoId)?.clubNombre ?? 'Sin club';
   });
+  /** Participantes con alguna cuota sin pagar. Mientras no llegan las cuotas usa el dato del dashboard. */
+  readonly sociosMorosos = computed(() => {
+    if (!this.cuotasCargadas()) {
+      return this.dashboard()?.morosos ?? 0;
+    }
+    const conDeuda = new Set(this.cuotas().filter((cuota) => cuota.estado !== 'PAGADA').map((cuota) => cuota.socioId));
+    return this.socios().filter((socio) => conDeuda.has(socio.id)).length;
+  });
 
   moduloActivo(modulo: ModuloClub): boolean {
     return moduloHabilitado(this.clubActual(), modulo);
+  }
+
+  /** Superusuario, o administrador u operador del club activo. */
+  puedeOperarClubActual(): boolean {
+    const usuario = this.sesion.usuario();
+    const clubId = this.clubActivoId();
+    return usuario?.rol === 'SUPERUSUARIO' || usuario?.clubes.some((club) =>
+      club.clubId === clubId && (club.rol === 'ADMINISTRADOR' || club.rol === 'OPERADOR')) === true;
+  }
+
+  recargar(recarga: RecargaClub): void {
+    this.recargas.next(recarga);
   }
 
   limpiar(): void {
@@ -32,5 +73,10 @@ export class ClubContextStore {
     this.clubes.set([]);
     this.socios.set([]);
     this.actividades.set([]);
+    this.socioActividades.set({});
+    this.cuotas.set([]);
+    this.cuotasCargadas.set(false);
+    this.historialIntegral.set([]);
+    this.dashboard.set(null);
   }
 }

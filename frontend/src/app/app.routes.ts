@@ -1,14 +1,12 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
+const sociosPage = () => import('./features/socios/socios-page').then((module) => module.SociosPage);
 const emptyRoute = () => import('./core/routing/empty-route.component').then((module) => module.EmptyRouteComponent);
 
 const protectedSections = [
   'consulta-global',
   'dashboard',
-  'socios',
   'solicitudes',
-  'socios/nuevo',
-  'socios/:id',
   'clubes',
   'actividades',
   'actividades/:id',
@@ -23,6 +21,10 @@ const protectedSections = [
 export const routes: Routes = [
   { path: 'login', loadComponent: emptyRoute, canActivate: [guestGuard] },
   ...protectedSections.map((path) => ({ path, loadComponent: emptyRoute, canActivate: [authGuard] })),
+  // Pantallas ya separadas de App.
+  { path: 'socios', loadComponent: sociosPage, canActivate: [authGuard] },
+  { path: 'socios/nuevo', loadComponent: () => import('./features/socios/nuevo-socio-page').then((module) => module.NuevoSocioPage), canActivate: [authGuard] },
+  { path: 'socios/:id', loadComponent: sociosPage, canActivate: [authGuard] },
   {
     path: 'reportes',
     loadComponent: () => import('./features/reportes/reportes-page').then((module) => module.ReportesPage),

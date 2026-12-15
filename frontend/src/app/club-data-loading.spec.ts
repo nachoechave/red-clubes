@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { AuthSessionStore } from './core/auth/auth-session.store';
+import { ClubContextStore } from './core/club/club-context.store';
 import { UsuarioApp } from './core/auth/auth.models';
 import { ActividadVista, ClubVista, SocioVista } from './core/models/gestion.models';
 
@@ -50,6 +51,20 @@ describe('Carga de datos por club', () => {
     http.expectOne('/api/clubes/1/grupos-por-socio').flush([{ socioId: 10, grupos: [grupo] }]);
     http.expectNone((req) => /\/socios\/\d+\/grupos$/.test(req.url));
     expect(app.socioActividades()).toEqual({ 10: [grupo], 11: [], 12: [] });
+  });
+
+  it('atiende los pedidos de recarga de las pantallas separadas', () => {
+    preparar();
+    const club = TestBed.inject(ClubContextStore);
+    http.match(() => true);
+
+    club.recargar({ tipo: 'grupos' });
+    http.expectOne('/api/clubes/1/grupos');
+    http.expectNone((req) => req.url.endsWith('/socios'));
+
+    club.recargar({ tipo: 'todo' });
+    expect(http.match((req) => req.url === '/api/clubes/1/socios').length).toBe(1);
+    http.match(() => true);
   });
 
   it('al cambiar de club cancela las lecturas del club anterior', () => {
