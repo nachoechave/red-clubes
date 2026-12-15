@@ -270,6 +270,19 @@ class GruposIntegrationTests {
                 .andExpect(status().isForbidden());
     }
 
+    @Test void reasignaUnProfesorConservandoElClubQueYaTenia() throws Exception {
+        // Antes los borrados quedaban en cola y el alta del mismo club chocaba con la restricción única (409).
+        long grupoB = crear(b, TipoGrupo.TALLER, true);
+        mvc.perform(put("/api/usuarios/" + profesor.getId() + "/asignaciones").header("Authorization", "Bearer super")
+                .contentType(APPLICATION_JSON).content("{\"asignaciones\":["
+                        + "{\"clubId\":" + a.getId() + ",\"rolClub\":\"PROFESOR\",\"actividadIds\":[]},"
+                        + "{\"clubId\":" + b.getId() + ",\"rolClub\":\"PROFESOR\",\"actividadIds\":[" + grupoB + "]}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.clubes.length()").value(2));
+        assertEquals(2, asignaciones.findByUsuarioId(profesor.getId()).size());
+        assertEquals(1, asignacionesGrupo.findByUsuarioIdAndClubId(profesor.getId(), b.getId()).size());
+    }
+
     private String base(Club club) { return "/api/clubes/" + club.getId(); }
     private String payload(TipoGrupo tipo, boolean asistencia) {
         return "{\"nombre\":\"" + tipo + "\",\"tipo\":\"" + tipo + "\",\"asistenciaHabilitada\":" + asistencia + "}";
