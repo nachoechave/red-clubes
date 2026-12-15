@@ -6,8 +6,9 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { MonoTypeOperatorFunction, Subject, filter, finalize, pipe, takeUntil } from 'rxjs';
 import { AuthSessionStore } from './core/auth/auth-session.store';
 import { AuthService } from './core/auth/auth.service';
-import { ClubAsignado, RolClub, RolUsuario, UsuarioApp } from './core/auth/auth.models';
-import { ActividadVista, AsignacionUsuarioForm, ClubVista, SocioVista } from './core/models/gestion.models';
+import { RolClub, UsuarioApp } from './core/auth/auth.models';
+import { rolVisible } from './core/auth/roles';
+import { ActividadVista, ClubVista, SocioVista } from './core/models/gestion.models';
 import { ClubService } from './features/clubes/club.service';
 import { ConsultaGlobalService, ClubConsulta, SocioConsulta } from './features/consulta-global/consulta-global.service';
 import { SocioService } from './features/socios/socio.service';
@@ -19,7 +20,6 @@ import { formatearImporte } from './core/format/importe';
 import { SociosStore } from './features/socios/socios.store';
 import { CuotasStore } from './features/cuotas/cuotas.store';
 import { fechaNacimientoSocio, nombreMes, socioEdad, socioIniciales } from './features/socios/socio-texto';
-import { UsuarioService } from './features/usuarios/usuario.service';
 import { GruposStore } from './features/actividades/grupos.store';
 import { ApiErrorStore } from './core/errors/api-error.store';
 import { SolicitudesComponent } from './features/solicitudes/solicitudes';
@@ -93,7 +93,6 @@ export class App {
   /** Cobranza compartida con las pantallas de Cuotas y Deudores. */
   private readonly cuotasStore = inject(CuotasStore);
   private readonly gruposStore = inject(GruposStore);
-  private readonly usuarioService = inject(UsuarioService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly apiErrorStore = inject(ApiErrorStore);
   private socioRutaId: number | null = null;
@@ -154,9 +153,6 @@ export class App {
       error: () => { this.consultaError.set('No se pudieron obtener las instituciones.'); this.consultaCargando.set(false); }
     });
   }
-  protected usuarios = signal<UsuarioApp[]>([]);
-  protected usuarioAsignacionesEditando = signal<UsuarioApp | null>(null);
-  protected actividadesPorClub = signal<Record<number, ActividadVista[]>>({});
   protected clubesDisponibles = this.club.clubesDisponibles;
   protected clubActivoId = this.club.clubActivoId;
   protected clubes = this.club.clubes;
@@ -171,7 +167,6 @@ export class App {
   protected solicitudesPendientes = signal(0);
   protected ahora = signal(new Date());
   protected menuMovilAbierto = signal(false);
-  protected usuarioError = signal('');
   protected socioBusqueda = this.sociosStore.busqueda;
   protected socioEstadoFiltro = this.sociosStore.estadoFiltro;
   protected socioActividadFiltro = this.sociosStore.actividadFiltro;
@@ -217,17 +212,6 @@ export class App {
       error: error => this.configuracionClubMensaje.set(error.error?.message ?? 'No se pudo guardar la configuración.'),
     });
   }
-  protected nuevoUsuario = {
-    dni: '',
-    nombre: '',
-    apellido: '',
-    rol: 'PROFESOR' as RolUsuario,
-    clubId: null as number | null,
-    rolClub: 'PROFESOR' as RolClub,
-    passwordInicial: '',
-  };
-  protected asignacionesUsuarioForm: AsignacionUsuarioForm[] = [];
-
   protected readonly baseNavItems = [
     { id: 'consulta-global', label: 'Consulta institucional', icon: 'users' },
     { id: 'dashboard', label: 'Dashboard', icon: 'home' },
@@ -462,7 +446,6 @@ export class App {
   protected cambiarClub(clubId: number): void {
     this.cambioDeClub$.next();
     this.clubActivoId.set(Number(clubId));
-    this.nuevoUsuario.clubId = Number(clubId);
     this.selectedMember.set('TODOS');
     if (!this.navItems().some((item) => item.id === this.activeSection()) && this.activeSection() !== 'nuevo-socio') {
       this.goTo('dashboard');
@@ -504,9 +487,6 @@ export class App {
       this.selectedActivityId.set(this.actividadRutaId);
     }
 
-    if (section === 'usuarios' && this.puedeAdministrarUsuarios()) {
-      this.cargarUsuarios();
-    }
   }
 
   protected toggleSidebar(): void {
@@ -532,7 +512,6 @@ export class App {
   private limpiarEstadoSesion(): void {
     this.userMenuOpen.set(false);
     void this.router.navigate(['/login']);
-    this.usuarios.set([]);
     this.clubesDisponibles.set([]);
     this.clubActivoId.set(null);
     this.clubes.set([]);
@@ -637,148 +616,7 @@ export class App {
     this.passwordVisible.update((visible) => !visible);
   }
 
-  protected rolVisible(rol: RolUsuario): string {
-    return { SUPERUSUARIO: 'Superusuario', ADMINISTRADOR: 'Administrador', OPERADOR: 'Operador', PROFESOR: 'Profesor', CONSULTOR_GLOBAL: 'Consultor institucional' }[rol];
-  }
-
-  protected sincronizarRolNuevoUsuario(rol: RolUsuario): void {
-    this.nuevoUsuario.rol = rol;
-    this.nuevoUsuario.rolClub = this.rolClubEsperado(rol);
-  }
-
-  private rolClubEsperado(rol: RolUsuario): RolClub {
-    return rol === 'ADMINISTRADOR' ? 'ADMINISTRADOR' : rol === 'OPERADOR' ? 'OPERADOR' : 'PROFESOR';
-  }
-
-  protected cargarUsuarios(): void {
-    this.usuarioError.set('');
-    this.usuarioService.listar().subscribe({
-      next: (usuarios) => {
-        this.usuarios.set(usuarios);
-        usuarios.flatMap((usuario) => usuario.clubes).forEach((club) => this.cargarActividadesParaAsignacion(club.clubId));
-      },
-      error: () => this.usuarioError.set('No se pudieron cargar los usuarios. Volvé a intentar en unos momentos.'),
-    });
-  }
-
-  protected crearUsuario(): void {
-    this.usuarioError.set('');
-    const payload = {
-      ...this.nuevoUsuario,
-      asignaciones: ['SUPERUSUARIO', 'CONSULTOR_GLOBAL'].includes(this.nuevoUsuario.rol) ? [] : [{
-        clubId: this.nuevoUsuario.clubId,
-        rolClub: this.nuevoUsuario.rolClub,
-        actividadIds: [],
-      }],
-    };
-    this.usuarioService.crear(payload).subscribe({
-      next: () => {
-        this.nuevoUsuario = { dni: '', nombre: '', apellido: '', rol: 'PROFESOR', clubId: this.clubActivoId(), rolClub: 'PROFESOR', passwordInicial: '' };
-        this.cargarUsuarios();
-      },
-      error: () => this.usuarioError.set('No se pudo crear el usuario. Revisá los datos y permisos.'),
-    });
-  }
-
-  protected desactivarUsuario(id: number): void {
-    this.usuarioError.set('');
-    this.usuarioService.desactivar(id).subscribe({
-      next: (usuarioActualizado) => this.actualizarUsuarioEnLista(usuarioActualizado),
-      error: () => this.usuarioError.set('No se pudo desactivar el usuario.'),
-    });
-  }
-
-  protected activarUsuario(id: number): void {
-    this.usuarioError.set('');
-    this.usuarioService.activar(id).subscribe({
-      next: (usuarioActualizado) => this.actualizarUsuarioEnLista(usuarioActualizado),
-      error: () => this.usuarioError.set('No se pudo activar el usuario.'),
-    });
-  }
-
-  protected editarAsignacionesUsuario(usuario: UsuarioApp): void {
-    this.usuarioError.set('');
-    this.usuarioAsignacionesEditando.set(usuario);
-    this.asignacionesUsuarioForm = usuario.clubes.length > 0
-      ? usuario.clubes.map((club) => ({ clubId: club.clubId, rolClub: club.rol, actividadIds: [...(club.actividadIds ?? [])] }))
-      : [{ clubId: this.clubActivoId(), rolClub: this.rolClubEsperado(usuario.rol), actividadIds: [] }];
-    this.asignacionesUsuarioForm.forEach((asignacion) => {
-      if (asignacion.clubId) {
-        this.cargarActividadesParaAsignacion(asignacion.clubId);
-      }
-    });
-  }
-
-  protected cancelarAsignacionesUsuario(): void {
-    this.usuarioAsignacionesEditando.set(null);
-    this.asignacionesUsuarioForm = [];
-  }
-
-  protected agregarAsignacionUsuario(): void {
-    const clubId = this.clubesDisponibles().find((club) => !this.asignacionesUsuarioForm.some((asignacion) => asignacion.clubId === club.clubId))?.clubId ?? null;
-    const rol = this.usuarioAsignacionesEditando()?.rol ?? 'PROFESOR';
-    this.asignacionesUsuarioForm.push({ clubId, rolClub: this.rolClubEsperado(rol), actividadIds: [] });
-    if (clubId) {
-      this.cargarActividadesParaAsignacion(clubId);
-    }
-  }
-
-  protected quitarAsignacionUsuario(index: number): void {
-    this.asignacionesUsuarioForm.splice(index, 1);
-  }
-
-  protected cambiarClubAsignacion(index: number, clubId: number | null): void {
-    const asignacion = this.asignacionesUsuarioForm[index];
-    if (!asignacion) {
-      return;
-    }
-    asignacion.clubId = clubId === null ? null : Number(clubId);
-    asignacion.actividadIds = [];
-    if (asignacion.clubId) {
-      this.cargarActividadesParaAsignacion(asignacion.clubId);
-    }
-  }
-
-  protected toggleActividadAsignacion(index: number, actividadId: number, checked: boolean): void {
-    const asignacion = this.asignacionesUsuarioForm[index];
-    if (!asignacion) {
-      return;
-    }
-    asignacion.actividadIds = checked
-      ? Array.from(new Set([...asignacion.actividadIds, actividadId]))
-      : asignacion.actividadIds.filter((id) => id !== actividadId);
-  }
-
-  protected actividadesDeAsignacion(clubId: number | null): ActividadVista[] {
-    return clubId ? this.actividadesPorClub()[clubId] ?? [] : [];
-  }
-
-  protected actividadAsignada(asignacion: AsignacionUsuarioForm, actividadId: number): boolean {
-    return asignacion.actividadIds.includes(actividadId);
-  }
-
-  protected guardarAsignacionesUsuario(): void {
-    const usuario = this.usuarioAsignacionesEditando();
-    if (!usuario) {
-      return;
-    }
-    const asignaciones = this.asignacionesUsuarioForm
-      .filter((asignacion) => asignacion.clubId)
-      .map((asignacion) => ({
-        clubId: asignacion.clubId,
-        rolClub: asignacion.rolClub,
-        actividadIds: asignacion.rolClub === 'PROFESOR' ? asignacion.actividadIds : [],
-      }));
-
-    this.usuarioError.set('');
-    this.usuarioService.actualizarAsignaciones(usuario.id, asignaciones).subscribe({
-      next: (usuarioActualizado) => {
-        this.actualizarUsuarioEnLista(usuarioActualizado);
-        this.cancelarAsignacionesUsuario();
-      },
-      error: () => this.usuarioError.set('No se pudieron guardar las asignaciones.'),
-    });
-  }
+  protected readonly rolVisible = rolVisible;
 
   protected seleccionarActividadAsistencia(actividad: ActividadVista): void {
     if (this.gruposStore.tomarAsistencia(actividad)) this.goTo('asistencias');
@@ -803,19 +641,6 @@ export class App {
 
   protected formatearImporte(importe: number): string {
     return formatearImporte(importe);
-  }
-
-  protected talleresAsignadosTexto(club: ClubAsignado): string {
-    if (club.rol === 'ADMINISTRADOR') {
-      return 'Todos los talleres';
-    }
-    if (club.rol === 'OPERADOR') {
-      return 'Todas las actividades (operación)';
-    }
-    const nombres = (club.actividadIds ?? [])
-      .map((actividadId) => this.actividadesPorClub()[club.clubId]?.find((actividad) => actividad.id === actividadId)?.nombre)
-      .filter((nombre): nombre is string => Boolean(nombre));
-    return nombres.length > 0 ? nombres.join(', ') : 'Sin talleres asignados';
   }
 
   private restaurarSesion(): void {
@@ -848,9 +673,6 @@ export class App {
     }
     if (usuario.rol === 'CONSULTOR_GLOBAL') this.cargarConsultaGlobal();
     else this.cargarClubes();
-    if (this.puedeAdministrarUsuarios()) {
-      this.cargarUsuarios();
-    }
   }
 
   private cargarClubes(): void {
@@ -860,7 +682,6 @@ export class App {
         this.sincronizarClubesDisponibles(clubes);
         const clubInicial = this.clubesDisponibles()[0]?.clubId ?? null;
         this.clubActivoId.set(clubInicial);
-        this.nuevoUsuario.clubId = clubInicial;
         if (clubInicial) {
           this.cargarDatosClub();
         } else {
@@ -971,16 +792,6 @@ export class App {
     });
   }
 
-  private cargarActividadesParaAsignacion(clubId: number): void {
-    if (this.actividadesPorClub()[clubId]) {
-      return;
-    }
-    this.actividadService.listarGrupos(clubId).pipe(this.delClubActivo(clubId)).subscribe({
-      next: (actividades) => this.actividadesPorClub.update((actual) => ({ ...actual, [clubId]: actividades })),
-      error: () => this.usuarioError.set('No se pudieron cargar los talleres del club.'),
-    });
-  }
-
   private cargarCuotas(): void {
     const clubId = this.clubActivoId();
     if (!clubId) {
@@ -1072,10 +883,6 @@ export class App {
   private cargarFormularioPerfil(usuario: UsuarioApp): void {
     this.perfilNombre = usuario.nombre;
     this.perfilApellido = usuario.apellido;
-  }
-
-  private actualizarUsuarioEnLista(usuarioActualizado: UsuarioApp): void {
-    this.usuarios.update((usuarios) => usuarios.map((usuario) => usuario.id === usuarioActualizado.id ? usuarioActualizado : usuario));
   }
 
   private normalizarBarras(datos: { valor: number }[]): number[] {
