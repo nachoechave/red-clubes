@@ -68,6 +68,13 @@ describe('Carga de datos por club', () => {
     expect(http.match((req) => req.url.startsWith('/api/clubes/1/dashboard')).length).toBe(1);
     http.match(() => true);
 
+    club.recargar({ tipo: 'socios' });
+    expect(http.match((req) => req.url === '/api/clubes/1/socios').length).toBe(1);
+    expect(http.match((req) => req.url === '/api/clubes/1/cuotas').length).toBe(1);
+    expect(http.match((req) => req.url.startsWith('/api/clubes/1/dashboard')).length).toBe(1);
+    http.expectNone('/api/clubes/1/grupos');
+    http.match(() => true);
+
     club.recargar({ tipo: 'todo' });
     expect(http.match((req) => req.url === '/api/clubes/1/socios').length).toBe(1);
     http.match(() => true);

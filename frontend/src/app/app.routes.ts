@@ -4,15 +4,11 @@ const sociosPage = () => import('./features/socios/socios-page').then((module) =
 const actividadesPage = () => import('./features/actividades/actividades-page').then((module) => module.ActividadesPage);
 const emptyRoute = () => import('./core/routing/empty-route.component').then((module) => module.EmptyRouteComponent);
 
-const protectedSections = [
-  'consulta-global',
-  'solicitudes',
-];
-
 export const routes: Routes = [
   { path: 'login', loadComponent: emptyRoute, canActivate: [guestGuard] },
-  ...protectedSections.map((path) => ({ path, loadComponent: emptyRoute, canActivate: [authGuard] })),
-  // Pantallas ya separadas de App.
+  // Cada pantalla tiene su ruta; App es el marco (menú, encabezado y carga de datos del club).
+  { path: 'consulta-global', loadComponent: () => import('./features/consulta-global/consulta-global-page').then((module) => module.ConsultaGlobalPage), canActivate: [authGuard] },
+  { path: 'solicitudes', loadComponent: () => import('./features/solicitudes/solicitudes-page').then((module) => module.SolicitudesPage), canActivate: [authGuard] },
   { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard-page').then((module) => module.DashboardPage), canActivate: [authGuard] },
   { path: 'socios', loadComponent: sociosPage, canActivate: [authGuard] },
   { path: 'socios/nuevo', loadComponent: () => import('./features/socios/nuevo-socio-page').then((module) => module.NuevoSocioPage), canActivate: [authGuard] },
@@ -33,6 +29,6 @@ export const routes: Routes = [
   },
   { path: 'nuevo-socio', redirectTo: 'socios/nuevo' },
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-  { path: 'no-encontrado', loadComponent: emptyRoute },
+  { path: 'no-encontrado', loadComponent: () => import('./core/routing/no-encontrado-page').then((module) => module.NoEncontradoPage) },
   { path: '**', redirectTo: 'no-encontrado' },
 ];

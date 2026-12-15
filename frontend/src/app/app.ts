@@ -10,7 +10,6 @@ import { RolClub, UsuarioApp } from './core/auth/auth.models';
 import { rolVisible } from './core/auth/roles';
 import { ActividadVista, ClubVista, SocioVista } from './core/models/gestion.models';
 import { ClubService } from './features/clubes/club.service';
-import { ConsultaGlobalService, ClubConsulta, SocioConsulta } from './features/consulta-global/consulta-global.service';
 import { SocioService } from './features/socios/socio.service';
 import { ActividadService } from './features/actividades/actividad.service';
 import { CuotaService } from './features/cuotas/cuota.service';
@@ -20,7 +19,6 @@ import { SociosStore } from './features/socios/socios.store';
 import { CuotasStore } from './features/cuotas/cuotas.store';
 import { GruposStore } from './features/actividades/grupos.store';
 import { ApiErrorStore } from './core/errors/api-error.store';
-import { SolicitudesComponent } from './features/solicitudes/solicitudes';
 import { SolicitudesResumenService } from './features/solicitudes/solicitudes-resumen.service';
 import { ModuloClub } from './core/models/gestion.models';
 import {
@@ -58,7 +56,6 @@ const lucideIcons = [
     FormsModule,
     ReactiveFormsModule,
     RouterOutlet,
-    SolicitudesComponent,
     ...lucideIcons,
   ],
   templateUrl: './app.html',
@@ -106,33 +103,6 @@ export class App {
   protected confirmarNuevaPassword = '';
   protected passwordError = signal('');
   protected currentUser = this.sessionStore.usuario;
-  private readonly consultaGlobalService = inject(ConsultaGlobalService);
-  protected consultaClubes = signal<ClubConsulta[]>([]);
-  protected consultaSocios = signal<SocioConsulta[]>([]);
-  protected consultaBusqueda = signal('');
-  protected consultaClubId = signal<number | null>(null);
-  protected consultaError = signal('');
-  protected consultaCargando = signal(false);
-  protected consultaFiltrados = computed(() => {
-    const q = this.consultaBusqueda().trim().toLowerCase();
-    const club = this.consultaClubId();
-    return this.consultaSocios().filter(s => (club === null || s.clubId === club) &&
-      (!q || `${s.nombre} ${s.apellido} ${s.dni} ${s.numeroSocio ?? ''}`.toLowerCase().includes(q)));
-  });
-  protected consultaClubNombre(id: number): string { return this.consultaClubes().find(c => c.id === id)?.nombre ?? 'Institución'; }
-  protected consultaTotalSocios = computed(() => this.consultaClubes().reduce((n, c) => n + c.sociosTotales, 0));
-  protected consultaTotalActivos = computed(() => this.consultaClubes().reduce((n, c) => n + c.sociosActivos, 0));
-  protected cargarConsultaGlobal(): void {
-    if (this.currentUser()?.rol !== 'CONSULTOR_GLOBAL') return;
-    this.consultaError.set(''); this.consultaCargando.set(true);
-    this.consultaGlobalService.listarClubes().subscribe({
-      next: clubes => { this.consultaClubes.set(clubes); this.consultaGlobalService.listarSocios().subscribe({
-        next: socios => { this.consultaSocios.set(socios); this.consultaCargando.set(false); },
-        error: () => { this.consultaError.set('No se pudieron obtener los socios.'); this.consultaCargando.set(false); }
-      }); },
-      error: () => { this.consultaError.set('No se pudieron obtener las instituciones.'); this.consultaCargando.set(false); }
-    });
-  }
   protected clubesDisponibles = this.club.clubesDisponibles;
   protected clubActivoId = this.club.clubActivoId;
   protected clubes = this.club.clubes;
@@ -185,6 +155,10 @@ export class App {
     this.club.recargas$.pipe(takeUntilDestroyed()).subscribe((recarga) => {
       if (recarga.tipo === 'grupos') {
         this.cargarActividades();
+      } else if (recarga.tipo === 'socios') {
+        this.cargarSocios();
+        this.cargarDashboard();
+        if (this.moduloActivo('CUOTAS')) this.cargarCuotas();
       } else if (recarga.tipo === 'cuotas') {
         if (this.moduloActivo('CUOTAS')) this.cargarCuotas();
         this.cargarDashboard();
@@ -231,10 +205,6 @@ export class App {
 
   protected sectionTitle = computed(() => this.navItems().find((item) => item.id === this.activeSection())?.label ?? 'Inicio');
   protected institucionesLabel = this.club.institucionesLabel;
-  protected actualizarTrasSolicitud(): void {
-    this.cargarSocios(); this.cargarDashboard();
-    if (this.moduloActivo('CUOTAS')) this.cargarCuotas();
-  }
 
   protected itemsNavInferior = computed(() => this.navItems().filter((item) => ['dashboard', 'socios', 'actividades', 'cuotas', 'deudores', 'consulta-global'].includes(item.id)).slice(0, 4));
 
@@ -347,8 +317,6 @@ export class App {
     this.estadoCuentaSocios.set([]);
     this.cuotasCargadas.set(false);
     this.dashboard.set(null);
-    this.consultaSocios.set([]);
-    this.consultaClubes.set([]);
     this.loginForm.reset();
   }
 
@@ -437,8 +405,8 @@ export class App {
     if (usuario.debeCambiarPassword) {
       return;
     }
-    if (usuario.rol === 'CONSULTOR_GLOBAL') this.cargarConsultaGlobal();
-    else this.cargarClubes();
+    // El consultor global no trabaja sobre un club: su pantalla pide sus propios datos.
+    if (usuario.rol !== 'CONSULTOR_GLOBAL') this.cargarClubes();
   }
 
   private cargarClubes(): void {

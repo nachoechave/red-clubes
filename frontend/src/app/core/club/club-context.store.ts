@@ -10,6 +10,8 @@ import type { HistorialCuotaImportada } from '../../features/socios/socio.servic
 export type RecargaClub =
   | { tipo: 'todo'; socioSeleccionadoId?: number }
   | { tipo: 'grupos' }
+  /** Participantes, cuotas y dashboard (por ejemplo, después de aprobar una solicitud de alta). */
+  | { tipo: 'socios' }
   /** Cuotas, estado de cuenta, historial importado y totales del dashboard. */
   | { tipo: 'cuotas' }
   /** Solo los indicadores del dashboard (por ejemplo, después de guardar asistencia). */

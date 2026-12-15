@@ -1,0 +1,36 @@
+<div class="page-head row">
+  <div><p class="eyebrow">Consulta institucional · Solo lectura</p><h2>Red de clubes y participantes</h2><p>Información disponible de todas las instituciones. Sin permisos de modificación.</p></div>
+  <button class="secondary-action compact" type="button" (click)="cargar()">Actualizar información</button>
+</div>
+@if (error()) { <p class="form-error panel-error" role="alert">{{ error() }}</p> }
+@if (cargando()) { <p class="help-text" role="status">Cargando información institucional…</p> }
+<div class="metric-grid civic-kpis">
+  <article class="metric-card metric-summary"><span class="kpi-label">Instituciones</span><strong>{{ clubes().length }}</strong></article>
+  <article class="metric-card metric-summary"><span class="kpi-label">Participantes registrados</span><strong>{{ totalSocios() }}</strong></article>
+  <article class="metric-card metric-summary"><span class="kpi-label">Participantes activos</span><strong>{{ totalActivos() }}</strong></article>
+</div>
+<section class="panel">
+  <div class="panel-title"><h3>Directorio de participantes</h3></div>
+  <p class="help-text">El historial de pagos indica estados declarados en planillas, no importes cobrados ni deuda monetaria.</p>
+  <div class="filters">
+    <label><span>Institución</span>
+      <select [ngModel]="clubId()" (ngModelChange)="clubId.set($event)">
+        <option [ngValue]="null">Todas las instituciones</option>
+        @for (club of clubes(); track club.id) { <option [ngValue]="club.id">{{ club.nombre }}</option> }
+      </select>
+    </label>
+    <label><span>Buscar participante</span><input type="search" placeholder="Nombre, DNI o número" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" /></label>
+  </div>
+  <div class="table-card compact-table"><table>
+    <thead><tr><th>Institución</th><th>Socio</th><th>N°</th><th>DNI</th><th>Estado</th><th>Teléfono</th><th>Email</th><th>Dirección</th><th>Pagos históricos</th><th>Pendientes históricos</th></tr></thead>
+    <tbody>
+      @for (socio of filtrados(); track socio.id) {
+        <tr><td>{{ nombreClub(socio.clubId) }}</td><td>{{ socio.nombre }} {{ socio.apellido }}</td>
+          <td>{{ socio.numeroSocio ?? '—' }}</td><td>{{ socio.dni }}</td><td>{{ socio.estado }}</td>
+          <td>{{ socio.telefono || '—' }}</td><td>{{ socio.email || '—' }}</td>
+          <td>{{ socio.direccion || '—' }}</td><td>{{ socio.mesesPagadosHistoricos }}</td>
+          <td>{{ socio.mesesPendientesHistoricos }}</td></tr>
+      } @empty { <tr><td colspan="10" class="empty-cell">No hay resultados para estos filtros.</td></tr> }
+    </tbody>
+  </table></div>
+</section>
