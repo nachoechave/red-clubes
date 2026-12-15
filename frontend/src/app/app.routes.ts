@@ -8,7 +8,6 @@ const protectedSections = [
   'consulta-global',
   'dashboard',
   'solicitudes',
-  'clubes',
   'usuarios',
   'configuracion',
 ];
@@ -22,6 +21,7 @@ export const routes: Routes = [
   { path: 'socios/:id', loadComponent: sociosPage, canActivate: [authGuard] },
   { path: 'cuotas', loadComponent: () => import('./features/cuotas/cuotas-page').then((module) => module.CuotasPage), canActivate: [authGuard] },
   { path: 'deudores', loadComponent: () => import('./features/cuotas/deudores-page').then((module) => module.DeudoresPage), canActivate: [authGuard] },
+  { path: 'clubes', loadComponent: () => import('./features/clubes/clubes-page').then((module) => module.ClubesPage), canActivate: [authGuard] },
   { path: 'actividades', loadComponent: actividadesPage, canActivate: [authGuard] },
   { path: 'actividades/:id', loadComponent: actividadesPage, canActivate: [authGuard] },
   { path: 'inscripciones', loadComponent: () => import('./features/inscripciones/inscripciones-page').then((module) => module.InscripcionesPage), canActivate: [authGuard] },

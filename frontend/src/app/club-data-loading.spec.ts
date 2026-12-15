@@ -73,6 +73,25 @@ describe('Carga de datos por club', () => {
     http.match(() => true);
   });
 
+  it('activa el club que pide una pantalla y, si cambió la lista, rehace el selector de clubes', () => {
+    const app = preparar();
+    const club = TestBed.inject(ClubContextStore);
+    http.match(() => true);
+
+    club.recargar({ tipo: 'activarClub', clubId: 2 });
+    expect(app.clubActivoId()).toBe(2);
+    expect(http.match((req) => req.url === '/api/clubes/2/socios').length).toBe(1);
+    http.match(() => true);
+
+    const nuevo = { ...clubA, id: 3, nombre: 'Club C', logoUrl: 'data:logo' };
+    app.clubes.update((clubes: ClubVista[]) => [...clubes, nuevo]);
+    club.recargar({ tipo: 'activarClub', clubId: 3, clubesCambiados: true });
+    expect(app.clubActivoId()).toBe(3);
+    expect(app.clubesDisponibles().map((item: { clubNombre: string }) => item.clubNombre)).toEqual(['Club A', 'Club B', 'Club C']);
+    expect(app.logoClubActivo()).toBe('data:logo');
+    http.match(() => true);
+  });
+
   it('al cambiar de club cancela las lecturas del club anterior', () => {
     const app = preparar();
     app.cargarDashboard();

@@ -13,7 +13,12 @@ export type RecargaClub =
   /** Cuotas, estado de cuenta, historial importado y totales del dashboard. */
   | { tipo: 'cuotas' }
   /** Solo los indicadores del dashboard (por ejemplo, después de guardar asistencia). */
-  | { tipo: 'dashboard' };
+  | { tipo: 'dashboard' }
+  /**
+   * Pasa a trabajar con otro club y carga sus datos. `clubesCambiados` avisa que la lista de
+   * clubes cambió (alta o edición) y hay que rehacer el selector de clubes.
+   */
+  | { tipo: 'activarClub'; clubId: number; clubesCambiados?: boolean };
 
 /**
  * Estado del club activo que comparten el shell (App) y las pantallas que se cargan por ruta.
@@ -44,6 +49,10 @@ export class ClubContextStore {
 
   readonly clubActual = computed(() => this.clubes().find((club) => club.id === this.clubActivoId()));
   readonly participantesLabel = computed(() => etiquetaParticipantes(this.clubActual()));
+  /** Título de la sección Clubes: el superusuario ve "Clubes"; el resto, sus instituciones. */
+  readonly institucionesLabel = computed(() => this.sesion.usuario()?.rol === 'SUPERUSUARIO'
+    ? 'Clubes'
+    : this.clubes().length > 1 ? 'Mis instituciones' : 'Mi institución');
   readonly nombreClubActivo = computed(() => {
     const clubActivoId = this.clubActivoId();
     return this.clubesDisponibles().find((club) => club.clubId === clubActivoId)?.clubNombre ?? 'Sin club';

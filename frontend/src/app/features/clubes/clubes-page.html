@@ -1,0 +1,85 @@
+<div class="page-head row">
+  <div>
+    <h2>{{ institucionesLabel() }}</h2>
+    <p>{{ esSuperusuario() ? 'Gestioná los clubes y centros' : 'Información de tu institución' }}</p>
+  </div>
+  @if (esSuperusuario()) {
+    <button class="primary-action compact" type="button" (click)="nuevoClub()">+ Nuevo club</button>
+  }
+</div>
+@if (error()) {
+  <p class="form-error panel-error">{{ error() }}</p>
+}
+@if (mensaje()) {
+  <p class="form-success panel-error">{{ mensaje() }}</p>
+}
+<div class="table-card clubs-table">
+  @if (esSuperusuario() || clubes().length > 1) {
+    <div class="table-toolbar"><div><strong>{{ clubes().length }} {{ clubes().length === 1 ? 'institución' : 'instituciones' }}</strong></div></div>
+  }
+  <table>
+    <thead><tr><th>Institución</th><th>Dirección</th><th>Estado</th><th>Situación</th><th>Acciones</th></tr></thead>
+    <tbody>
+      @for (club of clubes(); track club.id) {
+        <tr>
+          <td><span class="club-table-name"><img [src]="club.logoUrl || '/ui/placeholder-club.svg'" [alt]="club.logoUrl ? club.nombre : ''" /><strong>{{ club.nombre }}</strong></span></td>
+          <td>{{ club.direccion || 'Sin dirección informada' }}</td>
+          <td><span class="badge" [class.inactive]="club.estado === 'INACTIVO'">{{ club.estado === 'ACTIVO' ? 'Activo' : 'Inactivo' }}</span></td>
+          <td>{{ club.id === clubActivoId() ? socios().length + ' socios · ' + actividades().length + ' actividades' : 'Seleccioná el club para consultar' }}</td>
+          <td class="actions"><button type="button" (click)="verDashboard(club)">Ver dashboard</button>@if (esSuperusuario()) { <button class="primary-action compact" type="button" (click)="editarClub(club)">Editar</button> }</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="5"><div class="empty-state compact"><img src="/ui/empty-state.svg" alt="" /><strong>{{ esSuperusuario() ? 'No hay instituciones cargadas' : 'No tenés instituciones asignadas' }}</strong>@if (esSuperusuario()) { <span>Comenzá creando la primera institución.</span> }</div></td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (panelAbierto()) {
+  <div class="modal-backdrop">
+    <article class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="editar-club-titulo">
+      <div class="modal-head">
+        <div>
+          <h3 id="editar-club-titulo">{{ editando() ? 'Editar club' : 'Nuevo club' }}</h3>
+          <p>Solo disponible para superusuario</p>
+        </div>
+        <button class="icon-button" type="button" aria-label="Cerrar" (click)="cerrarPanel()">X</button>
+      </div>
+      <form class="settings-form" (ngSubmit)="guardar()">
+        <label><span>Nombre</span><input name="clubNombre" [(ngModel)]="form.nombre" required /></label>
+        <label><span>Dirección</span><input name="clubDireccion" [(ngModel)]="form.direccion" required /></label>
+        <label>
+          <span>Logo</span>
+          <input #logoInput name="clubLogo" type="file" accept="image/*" (change)="cargarLogo($event)" />
+        </label>
+        <div class="logo-preview-row">
+          @if (form.logoUrl) {
+            <img class="club-logo large" [src]="form.logoUrl" alt="" aria-hidden="true" />
+            <button class="secondary-action compact" type="button" (click)="quitarLogo(); logoInput.value = ''">Quitar logo</button>
+          } @else {
+            <div class="club-logo large placeholder"><svg lucideHeartHandshake aria-hidden="true"></svg></div>
+          }
+        </div>
+        <label>
+          <span>Tipo de institución</span>
+          <select name="clubTipoInstitucion" [(ngModel)]="form.tipoInstitucion">
+            <option value="CLUB">Club</option>
+            <option value="CENTRO_JUBILADOS">Centro de jubilados</option>
+            <option value="BOMBEROS">Bomberos</option>
+          </select>
+        </label>
+        <label>
+          <span>Estado</span>
+          <select name="clubEstado" [(ngModel)]="form.estado">
+            <option value="ACTIVO">ACTIVO</option>
+            <option value="INACTIVO">INACTIVO</option>
+          </select>
+        </label>
+        <div class="form-actions compact-actions">
+          <button class="secondary-action" type="button" (click)="cerrarPanel()">Cancelar</button>
+          <button class="primary-action compact" type="submit">{{ editando() ? 'Guardar cambios' : 'Crear club' }}</button>
+        </div>
+      </form>
+    </article>
+  </div>
+}

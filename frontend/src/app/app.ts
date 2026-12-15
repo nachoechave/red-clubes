@@ -172,16 +172,11 @@ export class App {
   protected ahora = signal(new Date());
   protected menuMovilAbierto = signal(false);
   protected usuarioError = signal('');
-  protected clubError = signal('');
-  protected clubMensaje = signal('');
   protected socioBusqueda = this.sociosStore.busqueda;
   protected socioEstadoFiltro = this.sociosStore.estadoFiltro;
   protected socioActividadFiltro = this.sociosStore.actividadFiltro;
   protected socioSeleccionado = this.sociosStore.seleccionado;
   protected historialIntegral = this.club.historialIntegral;
-  protected clubPanelAbierto = signal(false);
-  protected clubEditando = signal<ClubVista | null>(null);
-  protected clubForm: ClubVista = this.crearClubVacio();
   protected selectedActivityId = this.gruposStore.actividadAsistenciaId;
   protected selectedMember = this.cuotasStore.participante;
   protected dataError = signal('');
@@ -265,6 +260,9 @@ export class App {
         this.cargarDashboard();
       } else if (recarga.tipo === 'dashboard') {
         this.cargarDashboard();
+      } else if (recarga.tipo === 'activarClub') {
+        if (recarga.clubesCambiados) this.sincronizarClubesDisponibles(this.clubes());
+        this.cambiarClub(recarga.clubId);
       } else {
         this.cargarDatosClub(recarga.socioSeleccionadoId);
       }
@@ -275,9 +273,6 @@ export class App {
   @HostListener('document:keydown.escape')
   protected cerrarSuperficiesConEscape(): void {
     this.userMenuOpen.set(false);
-    if (this.clubPanelAbierto()) {
-      this.cerrarPanelClub();
-    }
   }
 
   protected clubActivo = computed(() => this.clubes().find((club) => club.id === this.clubActivoId()) ?? null);
@@ -305,7 +300,7 @@ export class App {
     : item.id === 'actividades' ? this.gruposStore.titulo() : item.label })));
 
   protected sectionTitle = computed(() => this.navItems().find((item) => item.id === this.activeSection())?.label ?? 'Inicio');
-  protected institucionesLabel = computed(() => this.esSuperusuario() ? 'Clubes' : this.clubes().length > 1 ? 'Mis instituciones' : 'Mi institución');
+  protected institucionesLabel = this.club.institucionesLabel;
   protected actualizarTrasSolicitud(): void {
     this.cargarSocios(); this.cargarDashboard();
     if (this.moduloActivo('CUOTAS')) this.cargarCuotas();
@@ -469,7 +464,6 @@ export class App {
     this.clubActivoId.set(Number(clubId));
     this.nuevoUsuario.clubId = Number(clubId);
     this.selectedMember.set('TODOS');
-    this.cerrarPanelClub();
     if (!this.navItems().some((item) => item.id === this.activeSection()) && this.activeSection() !== 'nuevo-socio') {
       this.goTo('dashboard');
     }
@@ -786,103 +780,8 @@ export class App {
     });
   }
 
-  protected editarClub(club: ClubVista): void {
-    if (!this.esSuperusuario()) {
-      return;
-    }
-    this.clubError.set('');
-    this.clubMensaje.set('');
-    this.clubEditando.set(club);
-    this.clubForm = { ...club };
-    this.clubPanelAbierto.set(true);
-  }
-
-  protected nuevoClub(): void {
-    if (!this.esSuperusuario()) {
-      return;
-    }
-    this.clubError.set('');
-    this.clubMensaje.set('');
-    this.clubEditando.set(null);
-    this.clubForm = this.crearClubVacio();
-    this.clubPanelAbierto.set(true);
-  }
-
-  protected guardarClub(): void {
-    const editando = this.clubEditando();
-    if (!this.esSuperusuario()) {
-      return;
-    }
-
-    this.clubError.set('');
-    this.clubMensaje.set('');
-
-    const payload = {
-      nombre: this.clubForm.nombre,
-      direccion: this.clubForm.direccion,
-      logoUrl: this.clubForm.logoUrl ?? null,
-      estado: this.clubForm.estado,
-      tipoInstitucion: this.clubForm.tipoInstitucion,
-    };
-    const request = editando
-      ? this.clubService.actualizar(editando.id, payload)
-      : this.clubService.crear(payload);
-
-    request.subscribe({
-      next: (clubActualizado) => {
-        if (editando) {
-          this.clubes.update((clubes) => clubes.map((club) => club.id === clubActualizado.id ? clubActualizado : club));
-        } else {
-          this.clubes.update((clubes) => [...clubes, clubActualizado]);
-        }
-        this.sincronizarClubesDisponibles(this.clubes());
-        this.clubActivoId.set(clubActualizado.id);
-        this.nuevoUsuario.clubId = clubActualizado.id;
-        this.cargarDatosClub();
-        this.cerrarPanelClub();
-        this.clubMensaje.set(editando ? 'Club actualizado correctamente.' : 'Club creado correctamente.');
-      },
-      error: () => this.clubError.set('No se pudo guardar el club. Revisá los datos y permisos.'),
-    });
-  }
-
-  protected cargarLogoClub(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const archivo = input.files?.[0];
-    if (!archivo) {
-      return;
-    }
-    if (!archivo.type.startsWith('image/')) {
-      this.clubError.set('Seleccioná una imagen válida para el logo.');
-      input.value = '';
-      return;
-    }
-    if (archivo.size > 1_000_000) {
-      this.clubError.set('El logo no puede superar 1 MB.');
-      input.value = '';
-      return;
-    }
-
-    const lector = new FileReader();
-    lector.onload = () => {
-      this.clubForm.logoUrl = String(lector.result);
-      this.clubError.set('');
-    };
-    lector.readAsDataURL(archivo);
-  }
-
-  protected quitarLogoClub(): void {
-    this.clubForm.logoUrl = null;
-  }
-
   protected seleccionarActividadAsistencia(actividad: ActividadVista): void {
     if (this.gruposStore.tomarAsistencia(actividad)) this.goTo('asistencias');
-  }
-
-  protected cerrarPanelClub(): void {
-    this.clubPanelAbierto.set(false);
-    this.clubEditando.set(null);
-    this.clubForm = this.crearClubVacio();
   }
 
   protected socioEdad(socio: SocioVista): number | null {
@@ -1177,17 +1076,6 @@ export class App {
 
   private actualizarUsuarioEnLista(usuarioActualizado: UsuarioApp): void {
     this.usuarios.update((usuarios) => usuarios.map((usuario) => usuario.id === usuarioActualizado.id ? usuarioActualizado : usuario));
-  }
-
-  private crearClubVacio(): ClubVista {
-    return {
-      id: 0,
-      nombre: '',
-      direccion: '',
-      logoUrl: null,
-      estado: 'ACTIVO',
-      tipoInstitucion: 'CLUB',
-    };
   }
 
   private normalizarBarras(datos: { valor: number }[]): number[] {
