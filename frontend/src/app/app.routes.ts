@@ -11,8 +11,6 @@ const protectedSections = [
   'actividades',
   'actividades/:id',
   'inscripciones',
-  'cuotas',
-  'deudores',
   'asistencias',
   'usuarios',
   'configuracion',
@@ -25,6 +23,8 @@ export const routes: Routes = [
   { path: 'socios', loadComponent: sociosPage, canActivate: [authGuard] },
   { path: 'socios/nuevo', loadComponent: () => import('./features/socios/nuevo-socio-page').then((module) => module.NuevoSocioPage), canActivate: [authGuard] },
   { path: 'socios/:id', loadComponent: sociosPage, canActivate: [authGuard] },
+  { path: 'cuotas', loadComponent: () => import('./features/cuotas/cuotas-page').then((module) => module.CuotasPage), canActivate: [authGuard] },
+  { path: 'deudores', loadComponent: () => import('./features/cuotas/deudores-page').then((module) => module.DeudoresPage), canActivate: [authGuard] },
   {
     path: 'reportes',
     loadComponent: () => import('./features/reportes/reportes-page').then((module) => module.ReportesPage),

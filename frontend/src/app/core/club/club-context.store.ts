@@ -2,14 +2,16 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { AuthSessionStore } from '../auth/auth-session.store';
 import { ClubAsignado } from '../auth/auth.models';
-import { ActividadVista, ClubVista, CuotaVista, DashboardData, ModuloClub, SocioVista } from '../models/gestion.models';
+import { ActividadVista, ClubVista, CuotaVista, DashboardData, EstadoCuentaSocioVista, ModuloClub, SocioVista } from '../models/gestion.models';
 import { etiquetaParticipantes, moduloHabilitado } from '../models/club-config';
 import type { HistorialCuotaImportada } from '../../features/socios/socio.service';
 
 /** Pedidos de las pantallas al shell para que vuelva a cargar datos del club. */
 export type RecargaClub =
   | { tipo: 'todo'; socioSeleccionadoId?: number }
-  | { tipo: 'grupos' };
+  | { tipo: 'grupos' }
+  /** Cuotas, estado de cuenta, historial importado y totales del dashboard. */
+  | { tipo: 'cuotas' };
 
 /**
  * Estado del club activo que comparten el shell (App) y las pantallas que se cargan por ruta.
@@ -32,6 +34,8 @@ export class ClubContextStore {
   readonly socioActividades = signal<Record<number, ActividadVista[]>>({});
   readonly cuotas = signal<CuotaVista[]>([]);
   readonly cuotasCargadas = signal(false);
+  /** Deuda de cada participante según sus cuotas, calculada por el backend. */
+  readonly estadoCuentaSocios = signal<EstadoCuentaSocioVista[]>([]);
   /** Meses declarados en las importaciones CSV históricas (no son cobros contables). */
   readonly historialIntegral = signal<HistorialCuotaImportada[]>([]);
   readonly dashboard = signal<DashboardData | null>(null);
@@ -76,6 +80,7 @@ export class ClubContextStore {
     this.socioActividades.set({});
     this.cuotas.set([]);
     this.cuotasCargadas.set(false);
+    this.estadoCuentaSocios.set([]);
     this.historialIntegral.set([]);
     this.dashboard.set(null);
   }

@@ -54,13 +54,19 @@ describe('Carga de datos por club', () => {
   });
 
   it('atiende los pedidos de recarga de las pantallas separadas', () => {
-    preparar();
+    const app = preparar();
+    app.clubes.set([{ ...clubA, modulos: ['PARTICIPANTES', 'ACTIVIDADES', 'CUOTAS'] }, clubB]);
     const club = TestBed.inject(ClubContextStore);
     http.match(() => true);
 
     club.recargar({ tipo: 'grupos' });
     http.expectOne('/api/clubes/1/grupos');
     http.expectNone((req) => req.url.endsWith('/socios'));
+
+    club.recargar({ tipo: 'cuotas' });
+    expect(http.match((req) => req.url === '/api/clubes/1/cuotas').length).toBe(1);
+    expect(http.match((req) => req.url.startsWith('/api/clubes/1/dashboard')).length).toBe(1);
+    http.match(() => true);
 
     club.recargar({ tipo: 'todo' });
     expect(http.match((req) => req.url === '/api/clubes/1/socios').length).toBe(1);

@@ -7,20 +7,19 @@ import { MonoTypeOperatorFunction, Subject, filter, finalize, pipe, takeUntil } 
 import { AuthSessionStore } from './core/auth/auth-session.store';
 import { AuthService } from './core/auth/auth.service';
 import { ClubAsignado, RolClub, RolUsuario, UsuarioApp } from './core/auth/auth.models';
-import { ActividadVista, AsignacionUsuarioForm, AsistenciaVista, ClubVista, CuotaResumenSocio, CuotaVista, EstadoActividad, EstadoAsistencia, EstadoCuentaSocioVista, ImportacionDeudaHistoricaVista, MedioPago, PagoVista, SocioVista } from './core/models/gestion.models';
+import { ActividadVista, AsignacionUsuarioForm, AsistenciaVista, ClubVista, EstadoActividad, EstadoAsistencia, SocioVista } from './core/models/gestion.models';
 import { ClubService } from './features/clubes/club.service';
 import { ConsultaGlobalService, ClubConsulta, SocioConsulta } from './features/consulta-global/consulta-global.service';
-import { SocioService, HistorialCuotaImportada } from './features/socios/socio.service';
+import { SocioService } from './features/socios/socio.service';
 import { ActividadService } from './features/actividades/actividad.service';
 import { CuotaService } from './features/cuotas/cuota.service';
-import { PagoService } from './features/cuotas/pago.service';
 import { AsistenciaService } from './features/asistencias/asistencia.service';
 import { DashboardService } from './features/dashboard/dashboard.service';
 import { ClubContextStore } from './core/club/club-context.store';
 import { formatearImporte } from './core/format/importe';
 import { SociosStore } from './features/socios/socios.store';
+import { CuotasStore } from './features/cuotas/cuotas.store';
 import { fechaNacimientoSocio, nombreMes, socioEdad, socioIniciales } from './features/socios/socio-texto';
-import { estadoMensualDeclarado, periodoActualHistorico } from './features/cuotas/historial-declarado';
 import { UsuarioService } from './features/usuarios/usuario.service';
 import { ApiErrorStore } from './core/errors/api-error.store';
 import { SolicitudesComponent } from './features/solicitudes/solicitudes';
@@ -31,7 +30,6 @@ import { ModuloClub, NombreParticipantes, TipoGrupo } from './core/models/gestio
 import { moduloHabilitado, seccionHabilitada, TIPOS_GRUPO, MODULOS_LEGACY } from './core/models/club-config';
 import {
   LucideBuilding2,
-  LucideTriangleAlert,
   LucideCalendarDays,
   LucideChartNoAxesColumnIncreasing,
   LucideCirclePercent,
@@ -54,7 +52,6 @@ import {
 
 const lucideIcons = [
   LucideBuilding2,
-  LucideTriangleAlert,
   LucideCalendarDays,
   LucideChartNoAxesColumnIncreasing,
   LucideCirclePercent,
@@ -98,7 +95,6 @@ export class App {
   private readonly socioService = inject(SocioService);
   private readonly actividadService = inject(ActividadService);
   private readonly cuotaService = inject(CuotaService);
-  private readonly pagoService = inject(PagoService);
   private readonly asistenciaService = inject(AsistenciaService);
   private readonly dashboardService = inject(DashboardService);
   private readonly solicitudesResumenService = inject(SolicitudesResumenService);
@@ -107,6 +103,8 @@ export class App {
   private readonly club = inject(ClubContextStore);
   /** Filtros y participante seleccionado, compartidos con la pantalla de Socios. */
   private readonly sociosStore = inject(SociosStore);
+  /** Cobranza compartida con las pantallas de Cuotas y Deudores. */
+  private readonly cuotasStore = inject(CuotasStore);
   private readonly usuarioService = inject(UsuarioService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly apiErrorStore = inject(ApiErrorStore);
@@ -178,9 +176,7 @@ export class App {
   protected actividades = this.club.actividades;
   protected socioActividades = this.club.socioActividades;
   protected cuotas = this.club.cuotas;
-  protected estadoCuentaSocios = signal<EstadoCuentaSocioVista[]>([]);
-  protected pagosPorCuota = signal<Partial<Record<number, PagoVista[]>>>({});
-  protected cuotaPagosAbiertaId = signal<number | null>(null);
+  protected estadoCuentaSocios = this.club.estadoCuentaSocios;
   protected cuotasCargadas = this.club.cuotasCargadas;
   protected asistencia = signal<AsistenciaVista[]>([]);
   protected dashboard = this.club.dashboard;
@@ -203,19 +199,7 @@ export class App {
   protected selectedAttendanceDate = signal(this.fechaActualIso());
   protected asistenciaBusqueda = signal('');
   protected asistenciaEstadoFiltro = signal('TODOS');
-  protected selectedMember = signal('TODOS');
-  protected cuotaPeriodo = this.periodoActualIso();
-  protected cuotaPeriodoFiltro = 'TODOS';
-  protected cuotaEstadoFiltro = 'TODOS';
-  protected cuotaImporte = 6500;
-  protected cuotaVencimiento = `${this.periodoActualIso()}-10`;
-  protected medioPago: MedioPago = 'EFECTIVO';
-  protected pagoImportes: Record<number, number> = {};
-  protected motivoAnulacionPago = '';
-  protected cuotaMensaje = signal('');
-  protected archivoDeudaHistorica = signal<File | null>(null);
-  protected importacionDeudaHistorica = signal<ImportacionDeudaHistoricaVista | null>(null);
-  protected importacionDeudaCargando = signal(false);
+  protected selectedMember = this.cuotasStore.participante;
   protected dataError = signal('');
   protected clubActual = this.club.clubActual;
   protected participantesLabel = this.club.participantesLabel;
@@ -325,6 +309,9 @@ export class App {
     this.club.recargas$.pipe(takeUntilDestroyed()).subscribe((recarga) => {
       if (recarga.tipo === 'grupos') {
         this.cargarActividades();
+      } else if (recarga.tipo === 'cuotas') {
+        if (this.moduloActivo('CUOTAS')) this.cargarCuotas();
+        this.cargarDashboard();
       } else {
         this.cargarDatosClub(recarga.socioSeleccionadoId);
       }
@@ -376,101 +363,18 @@ export class App {
 
   // Declaraciones históricas: no tienen importe, vencimiento ni comprobante contable.
   // Nunca se agregan a deudaTotal ni a los indicadores de recaudación.
-  protected historialCuotasFiltrado = computed(() => {
-    const socioId = this.selectedMember();
-    const busqueda = this.socioBusqueda().trim().toLowerCase();
-    return this.historialIntegral()
-      .filter((registro) => socioId === 'TODOS' || String(registro.socioId) === socioId)
-      .filter((registro) => {
-        const texto = `${registro.socio} ${registro.dni} ${registro.periodo} ${registro.estado}`.toLowerCase();
-        return !busqueda || texto.includes(busqueda);
-      })
-      .sort((a, b) => b.periodo.localeCompare(a.periodo) || a.socio.localeCompare(b.socio));
-  });
+
 
   // Los CSV históricos no incluyen vencimiento. "No pagó" no equivale a deuda vencida.
-  protected periodoActualHistorico(): string {
-    return periodoActualHistorico();
-  }
 
-  protected estadoMensualDeclarado(registro: HistorialCuotaImportada): string {
-    return estadoMensualDeclarado(registro);
-  }
 
-  protected periodosHistoricosSinPago(socioId: number): { anteriores: number; actual: number; futuros: number } {
-    const periodo = this.periodoActualHistorico();
-    const registros = this.historialIntegral().filter(item => item.socioId === socioId && item.estado === 'PENDIENTE');
-    return {
-      anteriores: registros.filter(item => item.periodo < periodo).length,
-      actual: registros.filter(item => item.periodo === periodo).length,
-      futuros: registros.filter(item => item.periodo > periodo).length,
-    };
-  }
 
-  protected resumenHistoricoPorSocio = computed(() => {
-    const mapa = new Map<number, { pagadas: number; pendientes: number; ultimoPeriodo: string | null }>();
-    for (const registro of this.historialIntegral()) {
-      const actual = mapa.get(registro.socioId) ?? { pagadas: 0, pendientes: 0, ultimoPeriodo: null };
-      if (registro.estado === 'PAGADO') actual.pagadas++;
-      if (registro.estado === 'PENDIENTE') actual.pendientes++;
-      if (actual.ultimoPeriodo === null || registro.periodo > actual.ultimoPeriodo) actual.ultimoPeriodo = registro.periodo;
-      mapa.set(registro.socioId, actual);
-    }
-    return mapa;
-  });
 
-  protected cuotasFiltradas = computed(() => {
-    const socioId = this.selectedMember();
-    const busqueda = this.socioBusqueda().trim().toLowerCase();
-    return this.cuotas().filter((cuota) => {
-      const coincideSocio = socioId === 'TODOS' || String(cuota.socioId) === socioId;
-      const coincidePeriodo = this.cuotaPeriodoFiltro === 'TODOS' || cuota.periodo === this.cuotaPeriodoFiltro || cuota.mes === this.cuotaPeriodoFiltro;
-      const coincideEstado = this.cuotaEstadoFiltro === 'TODOS' || cuota.estado === this.cuotaEstadoFiltro;
-      const texto = `${cuota.socioNombre} ${cuota.socioDni} ${cuota.mes} ${cuota.estado}`.toLowerCase();
-      return coincideSocio && coincidePeriodo && coincideEstado && (!busqueda || texto.includes(busqueda));
-    });
-  });
+  protected deudores = this.cuotasStore.deudores;
 
-  protected periodosCuotas = computed(() => Array.from(new Set(this.cuotas().map((cuota) => cuota.periodo ?? cuota.mes))).sort().reverse());
 
-  protected cuotasResumenSocios = computed(() => {
-    const busqueda = this.socioBusqueda().trim().toLowerCase();
-
-    return this.socios()
-      .filter((socio) => {
-        const texto = `${socio.nombre} ${socio.apellido} ${socio.dni} ${socio.telefono}`.toLowerCase();
-        return !busqueda || texto.includes(busqueda);
-      })
-      .map((socio) => {
-        const cuotasSocio = this.cuotas().filter((cuota) => cuota.socioId === socio.id);
-        const pendientes = cuotasSocio.filter((cuota) => cuota.estado !== 'PAGADA').length;
-        const ultimaCuota = [...cuotasSocio].sort((a, b) => b.vencimiento.localeCompare(a.vencimiento))[0];
-
-        return {
-          socioId: socio.id,
-          socioNombre: `${socio.nombre} ${socio.apellido}`,
-          socioDni: socio.dni,
-          estado: pendientes === 0 ? 'AL_DIA' : 'NO_AL_DIA',
-          pendientes,
-          ultimoMes: ultimaCuota?.mes ?? 'Sin cuotas',
-        } satisfies CuotaResumenSocio;
-      });
-  });
-
-  protected deudores = computed(() => {
-    const busqueda = this.socioBusqueda().trim().toLowerCase();
-    return this.estadoCuentaSocios()
-      .filter((estado) => !estado.alDia)
-      .filter((estado) => {
-        const texto = `${estado.socioNombre} ${estado.socioDni} ${estado.numeroSocio ?? ''}`.toLowerCase();
-        return !busqueda || texto.includes(busqueda);
-      })
-      .sort((a, b) => b.deudaTotal - a.deudaTotal);
-  });
-
-  protected deudaTotalDeudores = computed(() => this.deudores().reduce((total, socio) => total + socio.deudaTotal, 0));
-  protected cuotasVencidasEstadoCuenta = computed(() => this.estadoCuentaSocios().reduce((total, socio) => total + socio.cuotasVencidas, 0));
-  protected sociosAlDiaEstadoCuenta = computed(() => this.estadoCuentaSocios().filter((socio) => socio.alDia).length);
+  protected deudaTotalDeudores = this.cuotasStore.deudaTotalDeudores;
+  protected cuotasVencidasEstadoCuenta = this.cuotasStore.cuotasVencidas;
 
   protected sociosMorosos = this.club.sociosMorosos;
 
@@ -548,16 +452,10 @@ export class App {
   });
   protected responsablesDelClubActual = computed(() => this.usuarios()
     .filter(usuario => usuario.estado === 'ACTIVO' && usuario.clubes.some(club => club.clubId === this.clubActivoId())));
-  protected deudaPorEstado = computed(() => ({
-    pendiente: this.cuotas().filter((cuota) => cuota.estado === 'PENDIENTE').reduce((total, cuota) => total + cuota.saldoPendiente, 0),
-    vencida: this.cuotas().filter((cuota) => cuota.estado === 'VENCIDA').reduce((total, cuota) => total + cuota.saldoPendiente, 0),
-  }));
-  protected totalDeudaPeriodo = computed(() => this.deudaPorEstado().pendiente + this.deudaPorEstado().vencida);
-  protected porcentajeCobranza = computed(() => {
-    const cobrado = this.dashboard()?.totalCobrado ?? 0;
-    const total = cobrado + this.totalDeudaPeriodo();
-    return total > 0 ? Math.round((cobrado / total) * 100) : 0;
-  });
+  protected deudaPorEstado = this.cuotasStore.deudaPorEstado;
+
+  protected porcentajeCobranza = this.cuotasStore.porcentajeCobranza;
+
   protected distribucionSociosActivos = computed(() => {
     const total = this.socios().length;
     return total > 0 ? Math.round((this.sociosActivosClub() / total) * 100) : 0;
@@ -1091,176 +989,6 @@ export class App {
     this.clubForm.logoUrl = null;
   }
 
-  protected registrarPago(cuota: CuotaVista): void {
-    const clubId = this.clubActivoId();
-    const importe = Number(this.pagoImportes[cuota.id] ?? cuota.saldoPendiente);
-    if (!clubId) {
-      return;
-    }
-    if (!Number.isFinite(importe) || importe <= 0) {
-      this.dataError.set('Ingresá un importe de pago mayor a cero.');
-      return;
-    }
-    if (importe > cuota.saldoPendiente) {
-      this.dataError.set('El pago no puede superar el saldo pendiente.');
-      return;
-    }
-    this.dataError.set('');
-    this.cuotaMensaje.set('');
-    this.pagoService.registrar(clubId, cuota.id, importe, this.medioPago).subscribe({
-      next: () => {
-        this.cuotaMensaje.set(importe < cuota.saldoPendiente
-          ? 'Pago parcial registrado correctamente.'
-          : 'Pago completo registrado correctamente.');
-        delete this.pagoImportes[cuota.id];
-        this.cargarDatosClub();
-      },
-      error: (error) => this.dataError.set(error.error?.message ?? 'No se pudo registrar el pago.'),
-    });
-  }
-
-  protected seleccionarArchivoDeudaHistorica(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const archivo = input.files?.[0] ?? null;
-    this.importacionDeudaHistorica.set(null);
-    if (!archivo) {
-      this.archivoDeudaHistorica.set(null);
-      return;
-    }
-    if (!archivo.name.toLowerCase().endsWith('.csv')) {
-      this.archivoDeudaHistorica.set(null);
-      this.dataError.set('Seleccioná un archivo CSV.');
-      input.value = '';
-      return;
-    }
-    if (archivo.size > 1_000_000) {
-      this.archivoDeudaHistorica.set(null);
-      this.dataError.set('El archivo no puede superar 1 MB.');
-      input.value = '';
-      return;
-    }
-    this.dataError.set('');
-    this.archivoDeudaHistorica.set(archivo);
-  }
-
-  protected importarDeudaHistorica(): void {
-    const clubId = this.clubActivoId();
-    const archivo = this.archivoDeudaHistorica();
-    if (!clubId || !archivo || this.importacionDeudaCargando()) {
-      return;
-    }
-    this.dataError.set('');
-    this.cuotaMensaje.set('');
-    this.importacionDeudaHistorica.set(null);
-    this.importacionDeudaCargando.set(true);
-    this.cuotaService.importarHistorica(clubId, archivo)
-      .pipe(finalize(() => this.importacionDeudaCargando.set(false)))
-      .subscribe({
-        next: (resultado) => {
-          this.importacionDeudaHistorica.set(resultado);
-          if (resultado.valida) {
-            this.cuotaMensaje.set(`Importación completa: ${resultado.importadas} cuotas históricas cargadas.`);
-            this.archivoDeudaHistorica.set(null);
-            this.cargarDatosClub();
-          }
-        },
-        error: (error) => this.dataError.set(error.error?.message ?? 'No se pudo importar la deuda histórica.'),
-      });
-  }
-
-  protected descargarPlantillaDeudaHistorica(): void {
-    const contenido = '\uFEFFdni;periodo;importe;vencimiento\r\n12345678;2026-01;6500,00;2026-01-10\r\n';
-    const blob = new Blob([contenido], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const enlace = document.createElement('a');
-    enlace.href = url;
-    enlace.download = 'plantilla-deuda-historica.csv';
-    enlace.click();
-    URL.revokeObjectURL(url);
-  }
-
-  protected generarCuotasMensuales(): void {
-    const clubId = this.clubActivoId();
-    if (!clubId || !this.cuotaPeriodo || this.cuotaImporte <= 0 || !this.cuotaVencimiento) {
-      this.dataError.set('Completá período, importe y vencimiento.');
-      return;
-    }
-    this.cuotaMensaje.set('');
-    this.cuotaService.generar(clubId, {
-      periodo: this.cuotaPeriodo,
-      importe: this.cuotaImporte,
-      vencimiento: this.cuotaVencimiento,
-    }).subscribe({
-      next: (resultado) => {
-        this.cuotaMensaje.set(`Generación completa: ${resultado.creadas} creadas y ${resultado.omitidas} omitidas.`);
-        this.cargarCuotas();
-        this.cargarDashboard();
-      },
-      error: (error) => this.dataError.set(error.error?.message ?? 'No se pudieron generar las cuotas.'),
-    });
-  }
-
-  protected crearCuotaIndividual(): void {
-    const clubId = this.clubActivoId();
-    const socioId = Number(this.selectedMember());
-    if (!clubId || this.selectedMember() === 'TODOS' || !Number.isFinite(socioId)) {
-      this.dataError.set('Seleccioná un socio para crear una cuota individual.');
-      return;
-    }
-    this.cuotaService.crear(clubId, {
-      socioId,
-      periodo: this.cuotaPeriodo,
-      importe: this.cuotaImporte,
-      vencimiento: this.cuotaVencimiento,
-    }).subscribe({
-      next: () => {
-        this.cuotaMensaje.set('Cuota individual creada correctamente.');
-        this.cargarCuotas();
-      },
-      error: (error) => this.dataError.set(error.error?.message ?? 'No se pudo crear la cuota.'),
-    });
-  }
-
-  protected verHistorialPagos(cuota: CuotaVista): void {
-    if (this.cuotaPagosAbiertaId() === cuota.id) {
-      this.cuotaPagosAbiertaId.set(null);
-      return;
-    }
-    const clubId = this.clubActivoId();
-    if (!clubId) {
-      return;
-    }
-    this.pagoService.listar(clubId, cuota.id).pipe(this.delClubActivo(clubId)).subscribe({
-      next: (pagos) => {
-        this.pagosPorCuota.update((actual) => ({ ...actual, [cuota.id]: pagos }));
-        this.cuotaPagosAbiertaId.set(cuota.id);
-      },
-      error: (error) => this.dataError.set(error.error?.message ?? 'No se pudo cargar el historial de pagos.'),
-    });
-  }
-
-  protected anularPago(cuota: CuotaVista, pago: PagoVista): void {
-    const clubId = this.clubActivoId();
-    const motivo = this.motivoAnulacionPago.trim();
-    if (!clubId || !motivo) {
-      this.dataError.set('Indicá el motivo de anulación.');
-      return;
-    }
-    this.pagoService.anular(clubId, cuota.id, pago.id, motivo).subscribe({
-      next: () => {
-        this.motivoAnulacionPago = '';
-        this.cuotaMensaje.set('Pago anulado; la cuota volvio a estado pendiente o vencido.');
-        this.cargarCuotas();
-        this.cuotaPagosAbiertaId.set(null);
-      },
-      error: (error) => this.dataError.set(error.error?.message ?? 'No se pudo anular el pago.'),
-    });
-  }
-
-  protected verDetalleCuotasSocio(socioId: number): void {
-    this.selectedMember.set(String(socioId));
-  }
-
   protected crearActividad(): void {
     const clubId = this.clubActivoId();
     this.dataError.set('');
@@ -1448,10 +1176,6 @@ export class App {
     return formatearImporte(importe);
   }
 
-  protected estadoCuotaVisible(cuota: CuotaVista): string {
-    return cuota.estado === 'PAGADA' ? 'Al día' : 'No al día';
-  }
-
   protected talleresAsignadosTexto(club: ClubAsignado): string {
     if (club.rol === 'ADMINISTRADOR') {
       return 'Todos los talleres';
@@ -1463,12 +1187,6 @@ export class App {
       .map((actividadId) => this.actividadesPorClub()[club.clubId]?.find((actividad) => actividad.id === actividadId)?.nombre)
       .filter((nombre): nombre is string => Boolean(nombre));
     return nombres.length > 0 ? nombres.join(', ') : 'Sin talleres asignados';
-  }
-
-  protected actualizarVencimientoCuota(periodo: string): void {
-    if (/^\d{4}-\d{2}$/.test(periodo)) {
-      this.cuotaVencimiento = `${periodo}-10`;
-    }
   }
 
   private restaurarSesion(): void {
@@ -1650,11 +1368,6 @@ export class App {
     this.cuotaService.listar(clubId).pipe(this.delClubActivo(clubId)).subscribe({
       next: (cuotas) => {
         this.cuotas.set(cuotas);
-        cuotas.forEach((cuota) => {
-          if (cuota.saldoPendiente > 0 && this.pagoImportes[cuota.id] === undefined) {
-            this.pagoImportes[cuota.id] = cuota.saldoPendiente;
-          }
-        });
         this.cuotasCargadas.set(true);
       },
       error: () => {
