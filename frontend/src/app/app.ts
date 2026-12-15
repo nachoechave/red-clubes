@@ -26,8 +26,8 @@ import { SolicitudesComponent } from './features/solicitudes/solicitudes';
 import { SolicitudesResumenService } from './features/solicitudes/solicitudes-resumen.service';
 import { HoyComponent } from './features/hoy/hoy';
 import { AtajoHoy, GrupoHoy, PendienteHoy, plural, programaDeHoy, resolverBusqueda } from './features/hoy/hoy.logic';
-import { ModuloClub, NombreParticipantes } from './core/models/gestion.models';
-import { moduloHabilitado, seccionHabilitada, MODULOS_LEGACY } from './core/models/club-config';
+import { ModuloClub } from './core/models/gestion.models';
+import { moduloHabilitado, seccionHabilitada } from './core/models/club-config';
 import {
   LucideBuilding2,
   LucideCalendarDays,
@@ -116,15 +116,6 @@ export class App {
   protected nuevaPassword = '';
   protected confirmarNuevaPassword = '';
   protected passwordError = signal('');
-  protected configPasswordActual = '';
-  protected configNuevaPassword = '';
-  protected configConfirmarNuevaPassword = '';
-  protected configMensaje = signal('');
-  protected configError = signal('');
-  protected perfilNombre = '';
-  protected perfilApellido = '';
-  protected perfilMensaje = signal('');
-  protected perfilError = signal('');
   protected currentUser = this.sessionStore.usuario;
   private readonly consultaGlobalService = inject(ConsultaGlobalService);
   protected consultaClubes = signal<ClubConsulta[]>([]);
@@ -178,15 +169,6 @@ export class App {
   protected clubActual = this.club.clubActual;
   protected participantesLabel = this.club.participantesLabel;
   protected tiposGrupo = this.gruposStore.tiposGrupo;
-  protected readonly opcionesModulos: { id: ModuloClub; nombre: string }[] = [
-    { id: 'PARTICIPANTES', nombre: 'Participantes' }, { id: 'CATEGORIAS', nombre: 'Categorías' },
-    { id: 'ACTIVIDADES', nombre: 'Actividades' }, { id: 'TALLERES', nombre: 'Talleres' },
-    { id: 'PROFESORES', nombre: 'Profesores / responsables' }, { id: 'ASISTENCIAS', nombre: 'Asistencias' },
-    { id: 'CUOTAS', nombre: 'Cuotas y pagos' },
-  ];
-  protected configModulos: ModuloClub[] = [...MODULOS_LEGACY];
-  protected configParticipantes: NombreParticipantes = 'SOCIOS';
-  protected configuracionClubMensaje = signal('');
   protected moduloActivo(modulo: ModuloClub): boolean { return moduloHabilitado(this.clubActual(), modulo); }
   protected seccionDisponible(seccion: string): boolean {
     if (this.currentUser()?.rol === 'CONSULTOR_GLOBAL') return seccion === 'consulta-global' || seccion === 'configuracion';
@@ -195,22 +177,6 @@ export class App {
   }
   protected asistenciaDisponible(grupo: ActividadVista): boolean {
     return this.gruposStore.asistenciaDisponible(grupo);
-  }
-  protected alternarModulo(modulo: ModuloClub, habilitado: boolean): void {
-    this.configModulos = habilitado ? [...new Set([...this.configModulos, modulo])] : this.configModulos.filter(item => item !== modulo);
-  }
-  protected guardarConfiguracionClub(): void {
-    const clubId = this.clubActivoId();
-    if (!clubId || !this.esAdministradorClubActual()) return;
-    this.configuracionClubMensaje.set('');
-    this.clubService.configurar(clubId, { modulos: this.configModulos, nombreParticipantes: this.configParticipantes }).subscribe({
-      next: club => {
-        this.clubes.update(clubes => clubes.map(item => item.id === club.id ? club : item));
-        this.cargarDatosClub();
-        this.configuracionClubMensaje.set('Configuración del club guardada.');
-      },
-      error: error => this.configuracionClubMensaje.set(error.error?.message ?? 'No se pudo guardar la configuración.'),
-    });
   }
   protected readonly baseNavItems = [
     { id: 'consulta-global', label: 'Consulta institucional', icon: 'users' },
@@ -431,7 +397,6 @@ export class App {
       password: credentials.password,
     }).pipe(finalize(() => this.loginLoading.set(false))).subscribe({
       next: (response) => {
-        this.cargarFormularioPerfil(response.usuario);
         void this.router.navigate([response.usuario.rol === 'CONSULTOR_GLOBAL' ? '/consulta-global' : '/dashboard']);
         this.passwordActual = credentials.password;
         this.loginForm.reset();
@@ -548,38 +513,6 @@ export class App {
     });
   }
 
-  protected cambiarPasswordDesdeConfiguracion(): void {
-    this.configMensaje.set('');
-    this.configError.set('');
-    if (this.configNuevaPassword !== this.configConfirmarNuevaPassword) {
-      this.configError.set('Las contraseñas nuevas no coinciden.');
-      return;
-    }
-    this.authService.changePassword(this.configPasswordActual, this.configNuevaPassword).subscribe({
-      next: (usuario) => {
-        this.sessionStore.setUser(usuario);
-        this.configPasswordActual = '';
-        this.configNuevaPassword = '';
-        this.configConfirmarNuevaPassword = '';
-        this.configMensaje.set('Contraseña actualizada correctamente.');
-      },
-      error: (error) => this.configError.set(error.status === 0 ? 'No se pudo conectar. Volvé a intentar en unos momentos.' : 'No se pudo cambiar la contraseña. Revisá la actual y usá al menos 8 caracteres.'),
-    });
-  }
-
-  protected guardarPerfil(): void {
-    this.perfilMensaje.set('');
-    this.perfilError.set('');
-    this.authService.updateProfile(this.perfilNombre, this.perfilApellido).subscribe({
-      next: (usuario) => {
-        this.sessionStore.setUser(usuario);
-        this.cargarFormularioPerfil(usuario);
-        this.perfilMensaje.set('Datos actualizados correctamente.');
-      },
-      error: (error) => this.perfilError.set(error.status === 0 ? 'No se pudo conectar. Volvé a intentar en unos momentos.' : 'No se pudieron actualizar los datos.'),
-    });
-  }
-
   protected puedeAdministrarUsuarios(): boolean {
     const usuario = this.currentUser();
     return usuario?.rol === 'SUPERUSUARIO' || usuario?.rol === 'ADMINISTRADOR';
@@ -650,7 +583,6 @@ export class App {
         return;
       }
 
-      this.cargarFormularioPerfil(usuario);
       const rutaActual = this.router.url.split('?')[0].replace(/^\//, '');
       const permitidaProfesor = ['actividades', 'asistencias', 'configuracion'].includes(rutaActual)
         || rutaActual.startsWith('actividades/');
@@ -715,8 +647,6 @@ export class App {
     this.cuotasCargadas.set(false);
     this.dashboard.set(null);
     this.socioSeleccionado.set(null);
-    this.configModulos = [...(this.clubActual()?.modulos ?? MODULOS_LEGACY)];
-    this.configParticipantes = this.clubActual()?.nombreParticipantes ?? 'SOCIOS';
     this.selectedActivityId.set(null);
     if (!this.seccionDisponible(this.activeSection())) this.goTo('configuracion');
     if (this.tiposGrupo().length > 0) this.cargarActividades();
@@ -878,11 +808,6 @@ export class App {
 
   protected alternarMenuMovil(): void {
     this.menuMovilAbierto.update((abierto) => !abierto);
-  }
-
-  private cargarFormularioPerfil(usuario: UsuarioApp): void {
-    this.perfilNombre = usuario.nombre;
-    this.perfilApellido = usuario.apellido;
   }
 
   private normalizarBarras(datos: { valor: number }[]): number[] {
