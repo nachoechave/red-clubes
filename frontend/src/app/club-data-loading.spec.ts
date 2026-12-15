@@ -1,0 +1,89 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
+import { App } from './app';
+import { AuthSessionStore } from './core/auth/auth-session.store';
+import { UsuarioApp } from './core/auth/auth.models';
+import { ActividadVista, ClubVista, SocioVista } from './core/models/gestion.models';
+
+const clubA: ClubVista = { id: 1, nombre: 'Club A', direccion: 'Calle 1', estado: 'ACTIVO', tipoInstitucion: 'CLUB',
+  modulos: ['PARTICIPANTES', 'ACTIVIDADES'], nombreParticipantes: 'SOCIOS' };
+const clubB: ClubVista = { ...clubA, id: 2, nombre: 'Club B' };
+
+const admin: UsuarioApp = { id: 1, dni: '12345678', nombre: 'Admin', apellido: 'Prueba',
+  rol: 'SUPERUSUARIO', estado: 'ACTIVO', debeCambiarPassword: false, clubes: [] };
+
+describe('Carga de datos por club', () => {
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    sessionStorage.clear();
+    await TestBed.configureTestingModule({ imports: [App],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  function preparar(usuario: UsuarioApp = admin) {
+    const fixture = TestBed.createComponent(App);
+    // Acceso al estado interno: estas cargas no tienen una superficie pública más chica.
+    const app = fixture.componentInstance as any;
+    TestBed.inject(AuthSessionStore).setUser(usuario);
+    app.clubes.set([clubA, clubB]);
+    app.clubesDisponibles.set([
+      { clubId: 1, clubNombre: 'Club A', logoUrl: null, rol: 'ADMINISTRADOR', actividadIds: [] },
+      { clubId: 2, clubNombre: 'Club B', logoUrl: null, rol: 'ADMINISTRADOR', actividadIds: [] },
+    ]);
+    app.clubActivoId.set(1);
+    return app;
+  }
+
+  it('pide los grupos de todos los socios en un solo pedido', () => {
+    const app = preparar();
+    const socios = [{ id: 10 }, { id: 11 }, { id: 12 }] as SocioVista[];
+    const grupo = { id: 5, nombre: 'Fútbol' } as ActividadVista;
+
+    app.cargarActividadesDeSocios(socios);
+
+    http.expectOne('/api/clubes/1/grupos-por-socio').flush([{ socioId: 10, grupos: [grupo] }]);
+    http.expectNone((req) => /\/socios\/\d+\/grupos$/.test(req.url));
+    expect(app.socioActividades()).toEqual({ 10: [grupo], 11: [], 12: [] });
+  });
+
+  it('al cambiar de club cancela las lecturas del club anterior', () => {
+    const app = preparar();
+    app.cargarDashboard();
+    const pendiente = http.expectOne((req) => req.url.startsWith('/api/clubes/1/dashboard'));
+
+    app.cambiarClub(2);
+
+    expect(pendiente.cancelled).toBe(true);
+    http.match(() => true);
+    expect(app.dashboard()).toBeNull();
+  });
+
+  it('descarta una respuesta que llega para un club que ya no está activo', () => {
+    const app = preparar();
+    app.cargarDashboard();
+    const pendiente = http.expectOne((req) => req.url.startsWith('/api/clubes/1/dashboard'));
+
+    // Cambio directo, sin pasar por cambiarClub(): la respuesta igual se ignora.
+    app.clubActivoId.set(2);
+    pendiente.flush({ sociosActivos: 99 });
+
+    expect(app.dashboard()).toBeNull();
+  });
+
+  it('no carga datos mientras el usuario debe cambiar la contraseña inicial', () => {
+    const app = preparar({ ...admin, debeCambiarPassword: true });
+
+    app.cargarDatosIniciales({ ...admin, debeCambiarPassword: true });
+    http.expectNone(() => true);
+
+    app.cargarDatosIniciales(admin);
+    http.expectOne('/api/clubes');
+    http.match(() => true);
+  });
+});

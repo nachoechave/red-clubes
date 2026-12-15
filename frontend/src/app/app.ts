@@ -3,7 +3,7 @@ import { Component, DestroyRef, HostListener, computed, inject, signal } from '@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter, finalize } from 'rxjs';
+import { MonoTypeOperatorFunction, Subject, filter, finalize, pipe, takeUntil } from 'rxjs';
 import { AuthSessionStore } from './core/auth/auth-session.store';
 import { AuthService } from './core/auth/auth.service';
 import { ClubAsignado, RolClub, RolUsuario, UsuarioApp } from './core/auth/auth.models';
@@ -106,6 +106,8 @@ export class App {
   private readonly apiErrorStore = inject(ApiErrorStore);
   private socioRutaId: number | null = null;
   private actividadRutaId: number | null = null;
+  /** Emite al cambiar de club: cancela las lecturas en curso del club anterior. */
+  private readonly cambioDeClub$ = new Subject<void>();
 
   protected loggedIn = computed(() => this.sessionStore.usuario() !== null);
   protected apiError = this.apiErrorStore.message;
@@ -707,12 +709,7 @@ export class App {
         void this.router.navigate([response.usuario.rol === 'CONSULTOR_GLOBAL' ? '/consulta-global' : '/dashboard']);
         this.passwordActual = credentials.password;
         this.loginForm.reset();
-        if (response.usuario.rol === 'CONSULTOR_GLOBAL') this.cargarConsultaGlobal();
-        else this.cargarClubes();
-
-        if (!response.usuario.debeCambiarPassword && this.puedeAdministrarUsuarios()) {
-          this.cargarUsuarios();
-        }
+        this.cargarDatosIniciales(response.usuario);
       },
       error: (error) => {
         this.loginError.set(error.status === 0 ? 'No se pudo conectar. Volvé a intentar en unos momentos.' : 'DNI o contraseña incorrectos.');
@@ -721,6 +718,7 @@ export class App {
   }
 
   protected cambiarClub(clubId: number): void {
+    this.cambioDeClub$.next();
     this.clubActivoId.set(Number(clubId));
     this.nuevoUsuario.clubId = Number(clubId);
     this.nuevoSocioForm = this.crearSocioVacio();
@@ -837,11 +835,7 @@ export class App {
         this.passwordActual = '';
         this.nuevaPassword = '';
         this.confirmarNuevaPassword = '';
-        if (usuario.rol === 'CONSULTOR_GLOBAL') this.cargarConsultaGlobal();
-        else this.cargarClubes();
-        if (this.puedeAdministrarUsuarios()) {
-          this.cargarUsuarios();
-        }
+        this.cargarDatosIniciales(usuario);
       },
       error: (error) => this.passwordError.set(error.status === 0 ? 'No se pudo conectar. Volvé a intentar en unos momentos.' : 'No se pudo cambiar la contraseña. Usá al menos 8 caracteres y revisá la actual.'),
     });
@@ -1235,7 +1229,7 @@ export class App {
   protected consultarHistorialIntegral(): void {
     const clubId = this.clubActivoId();
     if (!clubId) return;
-    this.socioService.listarHistorialIntegral(clubId).subscribe({
+    this.socioService.listarHistorialIntegral(clubId).pipe(this.delClubActivo(clubId)).subscribe({
       next: (valores) => {
         this.historialIntegral.set(valores);
         this.mostrarHistorialIntegral.set(true);
@@ -1496,7 +1490,7 @@ export class App {
     if (!clubId) {
       return;
     }
-    this.pagoService.listar(clubId, cuota.id).subscribe({
+    this.pagoService.listar(clubId, cuota.id).pipe(this.delClubActivo(clubId)).subscribe({
       next: (pagos) => {
         this.pagosPorCuota.update((actual) => ({ ...actual, [cuota.id]: pagos }));
         this.cuotaPagosAbiertaId.set(cuota.id);
@@ -1678,7 +1672,7 @@ export class App {
       return;
     }
     this.dataError.set('');
-    this.asistenciaService.listar(clubId, actividadId, this.selectedAttendanceDate()).subscribe({
+    this.asistenciaService.listar(clubId, actividadId, this.selectedAttendanceDate()).pipe(this.delClubActivo(clubId)).subscribe({
       next: (asistencia) => this.asistencia.set(asistencia),
       error: () => this.dataError.set('No se pudo cargar la asistencia.'),
     });
@@ -1887,12 +1881,23 @@ export class App {
         || (usuario.rol === 'OPERADOR' && !permitidaOperador)) {
         void this.router.navigate([usuario.rol === 'CONSULTOR_GLOBAL' ? '/consulta-global' : usuario.rol === 'PROFESOR' ? '/actividades' : '/dashboard']);
       }
-      if (usuario.rol === 'CONSULTOR_GLOBAL') this.cargarConsultaGlobal();
-      else this.cargarClubes();
-      if (!usuario.debeCambiarPassword && this.puedeAdministrarUsuarios()) {
-        this.cargarUsuarios();
-      }
+      this.cargarDatosIniciales(usuario);
     });
+  }
+
+  /**
+   * Carga los datos de trabajo después de iniciar sesión. Si el usuario todavía debe
+   * cambiar la contraseña inicial no se pide nada: se carga al guardar la nueva.
+   */
+  private cargarDatosIniciales(usuario: UsuarioApp): void {
+    if (usuario.debeCambiarPassword) {
+      return;
+    }
+    if (usuario.rol === 'CONSULTOR_GLOBAL') this.cargarConsultaGlobal();
+    else this.cargarClubes();
+    if (this.puedeAdministrarUsuarios()) {
+      this.cargarUsuarios();
+    }
   }
 
   private cargarClubes(): void {
@@ -1963,7 +1968,7 @@ export class App {
     if (!clubId) {
       return;
     }
-    this.socioService.listar(clubId).subscribe({
+    this.socioService.listar(clubId).pipe(this.delClubActivo(clubId)).subscribe({
       next: (socios) => {
         this.socios.set(socios);
         const socioObjetivoId = socioSeleccionadoId ?? this.socioRutaId;
@@ -1979,6 +1984,7 @@ export class App {
     });
   }
 
+  /** Grupos de todos los socios del club en un solo pedido (antes era uno por socio). */
   private cargarActividadesDeSocios(socios: SocioVista[]): void {
     const clubId = this.clubActivoId();
     if (!clubId) {
@@ -1986,9 +1992,26 @@ export class App {
     }
 
     this.socioActividades.set({});
-    socios.forEach((socio) => {
-      this.cargarActividadesDeSocio(socio);
+    this.actividadService.gruposPorSocio(clubId).pipe(this.delClubActivo(clubId)).subscribe({
+      next: (porSocio) => {
+        const actividades: Record<number, ActividadVista[]> = {};
+        socios.forEach((socio) => (actividades[socio.id] = []));
+        porSocio.forEach(({ socioId, grupos }) => (actividades[socioId] = grupos));
+        this.socioActividades.set(actividades);
+        const seleccionado = this.socioSeleccionado();
+        if (seleccionado) {
+          this.socioActividadesSeleccionadas.set((actividades[seleccionado.id] ?? []).map((actividad) => actividad.id));
+        }
+      },
     });
+  }
+
+  /**
+   * Para lecturas de datos de un club: se cancelan si el usuario cambia de club y,
+   * por las dudas, se descarta cualquier respuesta que no sea del club activo.
+   */
+  private delClubActivo<T>(clubId: number): MonoTypeOperatorFunction<T> {
+    return pipe(takeUntil(this.cambioDeClub$), filter(() => this.clubActivoId() === clubId));
   }
 
   private cargarActividadesDeSocio(socio: SocioVista): void {
@@ -1997,7 +2020,7 @@ export class App {
       return;
     }
 
-    this.actividadService.gruposDeSocio(clubId, socio.id).subscribe({
+    this.actividadService.gruposDeSocio(clubId, socio.id).pipe(this.delClubActivo(clubId)).subscribe({
       next: (actividades) => {
         this.socioActividades.update((actual) => ({ ...actual, [socio.id]: actividades }));
         if (this.socioSeleccionado()?.id === socio.id) {
@@ -2012,7 +2035,7 @@ export class App {
     if (!clubId) {
       return;
     }
-    this.actividadService.listarGrupos(clubId).subscribe({
+    this.actividadService.listarGrupos(clubId).pipe(this.delClubActivo(clubId)).subscribe({
       next: (actividades) => {
         this.actividades.set(actividades);
         const actividadRuta = actividades.find((actividad) => actividad.id === this.actividadRutaId);
@@ -2031,7 +2054,7 @@ export class App {
     if (this.actividadesPorClub()[clubId]) {
       return;
     }
-    this.actividadService.listarGrupos(clubId).subscribe({
+    this.actividadService.listarGrupos(clubId).pipe(this.delClubActivo(clubId)).subscribe({
       next: (actividades) => this.actividadesPorClub.update((actual) => ({ ...actual, [clubId]: actividades })),
       error: () => this.usuarioError.set('No se pudieron cargar los talleres del club.'),
     });
@@ -2042,7 +2065,7 @@ export class App {
     if (!clubId) {
       return;
     }
-    this.cuotaService.listar(clubId).subscribe({
+    this.cuotaService.listar(clubId).pipe(this.delClubActivo(clubId)).subscribe({
       next: (cuotas) => {
         this.cuotas.set(cuotas);
         cuotas.forEach((cuota) => {
@@ -2057,11 +2080,11 @@ export class App {
         this.dataError.set('No se pudieron cargar las cuotas.');
       },
     });
-    this.socioService.listarHistorialIntegral(clubId).subscribe({
+    this.socioService.listarHistorialIntegral(clubId).pipe(this.delClubActivo(clubId)).subscribe({
       next: (historial) => this.historialIntegral.set(historial),
       error: () => this.dataError.set('No se pudo cargar el historial de cuotas importadas.'),
     });
-    this.cuotaService.estadoSocios(clubId).subscribe({
+    this.cuotaService.estadoSocios(clubId).pipe(this.delClubActivo(clubId)).subscribe({
       next: (estadoCuenta) => this.estadoCuentaSocios.set(estadoCuenta),
       error: () => this.dataError.set('No se pudo cargar el estado de cuenta de los socios.'),
     });
@@ -2073,7 +2096,7 @@ export class App {
       return;
     }
     this.dashboardError.set('');
-    this.dashboardService.cargar(clubId, this.periodoActualIso()).subscribe({
+    this.dashboardService.cargar(clubId, this.periodoActualIso()).pipe(this.delClubActivo(clubId)).subscribe({
       next: (dashboard) => this.dashboard.set(dashboard),
       error: () => {
         this.dashboardError.set('No se pudo cargar el dashboard.');
@@ -2088,7 +2111,7 @@ export class App {
     if (!this.esAdministradorClubActual() || !this.moduloActivo('PARTICIPANTES')) {
       return;
     }
-    this.solicitudesResumenService.pendientes(clubId).subscribe({
+    this.solicitudesResumenService.pendientes(clubId).pipe(this.delClubActivo(clubId)).subscribe({
       next: (pagina) => { if (this.clubActivoId() === clubId) this.solicitudesPendientes.set(pagina.total); },
       error: () => this.solicitudesPendientes.set(0),
     });
@@ -2140,7 +2163,7 @@ export class App {
       hasta: this.reporteHasta || undefined,
       actividadId: this.reporteActividadId === 'TODAS' ? undefined : Number(this.reporteActividadId),
       estadoSocio: this.reporteEstadoSocio === 'TODOS' ? undefined : this.reporteEstadoSocio,
-    }).subscribe({
+    }).pipe(this.delClubActivo(clubId)).subscribe({
       next: (reportes) => this.reportes.set(reportes),
       error: () => this.dataError.set('No se pudieron cargar los reportes.'),
     });
