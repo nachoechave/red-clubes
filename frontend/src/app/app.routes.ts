@@ -16,7 +16,6 @@ const protectedSections = [
   'cuotas',
   'deudores',
   'asistencias',
-  'reportes',
   'usuarios',
   'configuracion',
 ];
@@ -24,6 +23,11 @@ const protectedSections = [
 export const routes: Routes = [
   { path: 'login', loadComponent: emptyRoute, canActivate: [guestGuard] },
   ...protectedSections.map((path) => ({ path, loadComponent: emptyRoute, canActivate: [authGuard] })),
+  {
+    path: 'reportes',
+    loadComponent: () => import('./features/reportes/reportes-page').then((module) => module.ReportesPage),
+    canActivate: [authGuard],
+  },
   { path: 'nuevo-socio', redirectTo: 'socios/nuevo' },
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: 'no-encontrado', loadComponent: emptyRoute },
