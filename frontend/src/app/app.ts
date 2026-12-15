@@ -318,7 +318,7 @@ export class App {
     { id: 'deudores', label: 'Deudores', icon: 'receipt' },
     { id: 'reportes', label: 'Reportes', icon: 'chart' },
     { id: 'usuarios', label: 'Usuarios y roles', icon: 'key' },
-    { id: 'configuracion', label: 'Configuracion', icon: 'settings' },
+    { id: 'configuracion', label: 'Configuración', icon: 'settings' },
   ];
   protected readonly diasSemana = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo'];
   protected nuevaActividadDia = 'Martes';
@@ -520,7 +520,7 @@ export class App {
         { label: 'Socios activos', value: String(this.socios().filter((socio) => socio.estado === 'ACTIVO').length || dashboard?.sociosActivos || 0), change: `${this.socios().length || dashboard?.sociosTotales || 0} socios totales`, tone: 'success' },
         { label: 'Deudores', value: String(this.deudores().length), change: this.formatearImporte(this.deudaTotalDeudores()), tone: 'warning' },
         { label: 'Cuotas vencidas', value: String(this.cuotasVencidasEstadoCuenta()), change: 'Cuotas que requieren seguimiento', tone: 'warning' },
-        { label: 'Recaudacion', value: this.formatearImporte(dashboard?.totalCobrado ?? 0), change: 'Total cobrado en el periodo', tone: 'success' },
+        { label: 'Recaudación', value: this.formatearImporte(dashboard?.totalCobrado ?? 0), change: 'Total cobrado en el período', tone: 'success' },
       ];
     }
     return [
@@ -607,10 +607,10 @@ export class App {
       alertas.push({ titulo: `${vencidas.length} cuotas vencidas`, detalle: `${this.formatearImporte(this.deudaPorEstado().vencida)} requieren seguimiento`, tono: 'danger' });
     }
     if (completas.length > 0) {
-      alertas.push({ titulo: `${completas.length} actividades sin cupo`, detalle: 'Revisa la capacidad antes de nuevas inscripciones', tono: 'warning' });
+      alertas.push({ titulo: `${completas.length} actividades sin cupo`, detalle: 'Revisá la capacidad antes de nuevas inscripciones', tono: 'warning' });
     }
     if (this.socios().some((socio) => !socio.telefono || !socio.direccion)) {
-      alertas.push({ titulo: 'Informacion incompleta', detalle: 'Hay socios con datos de contacto pendientes', tono: 'info' });
+      alertas.push({ titulo: 'Información incompleta', detalle: 'Hay socios con datos de contacto pendientes', tono: 'info' });
     }
     return alertas;
   });
@@ -668,13 +668,13 @@ export class App {
   });
   protected avisoAsistencia = computed(() => {
     if (!this.actividadSeleccionada()) {
-      return 'Selecciona una actividad para tomar asistencia.';
+      return 'Seleccioná una actividad para tomar asistencia.';
     }
     if (!this.esFechaDeClaseSeleccionada()) {
-      return 'La fecha elegida no corresponde a los dias de clase de esta actividad.';
+      return 'La fecha elegida no corresponde a los días de clase de esta actividad.';
     }
     if (!this.puedeOperarClubActual() && this.selectedAttendanceDate() !== this.fechaActualIso()) {
-      return 'Los profesores solo pueden guardar asistencia el dia de la clase.';
+      return 'Los profesores solo pueden guardar asistencia el día de la clase.';
     }
     return '';
   });
@@ -715,7 +715,7 @@ export class App {
         }
       },
       error: (error) => {
-        this.loginError.set(error.status === 0 ? 'No se pudo conectar. Volvé a intentar en unos momentos.' : 'DNI o contrasena incorrectos.');
+        this.loginError.set(error.status === 0 ? 'No se pudo conectar. Volvé a intentar en unos momentos.' : 'DNI o contraseña incorrectos.');
       },
     });
   }
@@ -828,7 +828,7 @@ export class App {
   protected cambiarPassword(): void {
     this.passwordError.set('');
     if (this.nuevaPassword !== this.confirmarNuevaPassword) {
-      this.passwordError.set('Las contrasenas nuevas no coinciden.');
+      this.passwordError.set('Las contraseñas nuevas no coinciden.');
       return;
     }
     this.authService.changePassword(this.passwordActual, this.nuevaPassword).subscribe({
@@ -843,7 +843,7 @@ export class App {
           this.cargarUsuarios();
         }
       },
-      error: (error) => this.passwordError.set(error.status === 0 ? 'No se pudo conectar. Volvé a intentar en unos momentos.' : 'No se pudo cambiar la contrasena. Usa al menos 8 caracteres y revisa la actual.'),
+      error: (error) => this.passwordError.set(error.status === 0 ? 'No se pudo conectar. Volvé a intentar en unos momentos.' : 'No se pudo cambiar la contraseña. Usá al menos 8 caracteres y revisá la actual.'),
     });
   }
 
@@ -851,7 +851,7 @@ export class App {
     this.configMensaje.set('');
     this.configError.set('');
     if (this.configNuevaPassword !== this.configConfirmarNuevaPassword) {
-      this.configError.set('Las contrasenas nuevas no coinciden.');
+      this.configError.set('Las contraseñas nuevas no coinciden.');
       return;
     }
     this.authService.changePassword(this.configPasswordActual, this.configNuevaPassword).subscribe({
@@ -860,9 +860,9 @@ export class App {
         this.configPasswordActual = '';
         this.configNuevaPassword = '';
         this.configConfirmarNuevaPassword = '';
-        this.configMensaje.set('Contrasena actualizada correctamente.');
+        this.configMensaje.set('Contraseña actualizada correctamente.');
       },
-      error: (error) => this.configError.set(error.status === 0 ? 'No se pudo conectar. Volvé a intentar en unos momentos.' : 'No se pudo cambiar la contrasena. Revisa la actual y usa al menos 8 caracteres.'),
+      error: (error) => this.configError.set(error.status === 0 ? 'No se pudo conectar. Volvé a intentar en unos momentos.' : 'No se pudo cambiar la contraseña. Revisá la actual y usá al menos 8 caracteres.'),
     });
   }
 
@@ -954,7 +954,7 @@ export class App {
         this.nuevoUsuario = { dni: '', nombre: '', apellido: '', rol: 'PROFESOR', clubId: this.clubActivoId(), rolClub: 'PROFESOR', passwordInicial: '' };
         this.cargarUsuarios();
       },
-      error: () => this.usuarioError.set('No se pudo crear el usuario. Revisa los datos y permisos.'),
+      error: () => this.usuarioError.set('No se pudo crear el usuario. Revisá los datos y permisos.'),
     });
   }
 
@@ -1114,7 +1114,7 @@ export class App {
         this.cerrarPanelClub();
         this.clubMensaje.set(editando ? 'Club actualizado correctamente.' : 'Club creado correctamente.');
       },
-      error: () => this.clubError.set('No se pudo guardar el club. Revisa los datos y permisos.'),
+      error: () => this.clubError.set('No se pudo guardar el club. Revisá los datos y permisos.'),
     });
   }
 
@@ -1125,7 +1125,7 @@ export class App {
       return;
     }
     if (!archivo.type.startsWith('image/')) {
-      this.clubError.set('Selecciona una imagen valida para el logo.');
+      this.clubError.set('Seleccioná una imagen válida para el logo.');
       input.value = '';
       return;
     }
@@ -1172,7 +1172,7 @@ export class App {
     this.dataError.set('');
 
     if (!this.socioForm.nombre.trim() || !this.socioForm.apellido.trim() || !this.socioForm.dni.trim()) {
-      this.dataError.set('Completa nombre, apellido y DNI para guardar los cambios.');
+      this.dataError.set('Completá nombre, apellido y DNI para guardar los cambios.');
       return;
     }
 
@@ -1204,7 +1204,7 @@ export class App {
     this.dataError.set('');
 
     if (!clubId || !this.nuevoSocioForm.nombre.trim() || !this.nuevoSocioForm.apellido.trim() || !this.nuevoSocioForm.dni.trim()) {
-      this.dataError.set('Completa nombre, apellido y DNI para guardar el socio.');
+      this.dataError.set('Completá nombre, apellido y DNI para guardar el socio.');
       return;
     }
 
@@ -1228,7 +1228,7 @@ export class App {
         this.goTo('socios');
         this.cargarDatosClub(socioCreado.id);
       },
-      error: (error) => this.dataError.set(error.error?.message ?? 'No se pudo crear el socio. Revisa los datos y permisos.'),
+      error: (error) => this.dataError.set(error.error?.message ?? 'No se pudo crear el socio. Revisá los datos y permisos.'),
     });
   }
 
@@ -1248,7 +1248,7 @@ export class App {
     const file = (event.target as HTMLInputElement).files?.[0] ?? null;
     this.resultadoIntegral.set(null);
     this.archivoIntegral.set(file && file.name.toLowerCase().endsWith('.csv') && file.size <= 1_000_000 ? file : null);
-    if (file && !this.archivoIntegral()) this.dataError.set('Selecciona un CSV de hasta 1 MB.');
+    if (file && !this.archivoIntegral()) this.dataError.set('Seleccioná un CSV de hasta 1 MB.');
   }
 
   protected ejecutarIntegral(confirmar = false): void {
@@ -1282,7 +1282,7 @@ export class App {
     }
     if (!archivo.name.toLowerCase().endsWith('.csv')) {
       this.archivoSociosImportacion.set(null);
-      this.dataError.set('Selecciona un archivo CSV.');
+      this.dataError.set('Seleccioná un archivo CSV.');
       input.value = '';
       return;
     }
@@ -1364,7 +1364,7 @@ export class App {
       return;
     }
     if (!Number.isFinite(importe) || importe <= 0) {
-      this.dataError.set('Ingresa un importe de pago mayor a cero.');
+      this.dataError.set('Ingresá un importe de pago mayor a cero.');
       return;
     }
     if (importe > cuota.saldoPendiente) {
@@ -1395,7 +1395,7 @@ export class App {
     }
     if (!archivo.name.toLowerCase().endsWith('.csv')) {
       this.archivoDeudaHistorica.set(null);
-      this.dataError.set('Selecciona un archivo CSV.');
+      this.dataError.set('Seleccioná un archivo CSV.');
       input.value = '';
       return;
     }
@@ -1425,12 +1425,12 @@ export class App {
         next: (resultado) => {
           this.importacionDeudaHistorica.set(resultado);
           if (resultado.valida) {
-            this.cuotaMensaje.set(`Importacion completa: ${resultado.importadas} cuotas historicas cargadas.`);
+            this.cuotaMensaje.set(`Importación completa: ${resultado.importadas} cuotas históricas cargadas.`);
             this.archivoDeudaHistorica.set(null);
             this.cargarDatosClub();
           }
         },
-        error: (error) => this.dataError.set(error.error?.message ?? 'No se pudo importar la deuda historica.'),
+        error: (error) => this.dataError.set(error.error?.message ?? 'No se pudo importar la deuda histórica.'),
       });
   }
 
@@ -1448,7 +1448,7 @@ export class App {
   protected generarCuotasMensuales(): void {
     const clubId = this.clubActivoId();
     if (!clubId || !this.cuotaPeriodo || this.cuotaImporte <= 0 || !this.cuotaVencimiento) {
-      this.dataError.set('Completa periodo, importe y vencimiento.');
+      this.dataError.set('Completá período, importe y vencimiento.');
       return;
     }
     this.cuotaMensaje.set('');
@@ -1458,7 +1458,7 @@ export class App {
       vencimiento: this.cuotaVencimiento,
     }).subscribe({
       next: (resultado) => {
-        this.cuotaMensaje.set(`Generacion completa: ${resultado.creadas} creadas y ${resultado.omitidas} omitidas.`);
+        this.cuotaMensaje.set(`Generación completa: ${resultado.creadas} creadas y ${resultado.omitidas} omitidas.`);
         this.cargarCuotas();
         this.cargarDashboard();
       },
@@ -1470,7 +1470,7 @@ export class App {
     const clubId = this.clubActivoId();
     const socioId = Number(this.selectedMember());
     if (!clubId || this.selectedMember() === 'TODOS' || !Number.isFinite(socioId)) {
-      this.dataError.set('Selecciona un socio para crear una cuota individual.');
+      this.dataError.set('Seleccioná un socio para crear una cuota individual.');
       return;
     }
     this.cuotaService.crear(clubId, {
@@ -1509,7 +1509,7 @@ export class App {
     const clubId = this.clubActivoId();
     const motivo = this.motivoAnulacionPago.trim();
     if (!clubId || !motivo) {
-      this.dataError.set('Indica el motivo de anulacion.');
+      this.dataError.set('Indicá el motivo de anulación.');
       return;
     }
     this.pagoService.anular(clubId, cuota.id, pago.id, motivo).subscribe({
@@ -1731,7 +1731,8 @@ export class App {
   }
 
   protected formatearImporte(importe: number): string {
-    return `$ ${new Intl.NumberFormat('es-AR').format(importe)}`;
+    // Espacio no separable: evita que "$" quede en una línea y el monto en otra.
+    return `$\u00a0${new Intl.NumberFormat('es-AR').format(importe)}`;
   }
 
   protected socioEdad(socio: SocioVista): number | null {
@@ -1753,7 +1754,7 @@ export class App {
     const nacimiento = this.fechaNacimientoSocio(socio);
     if (nacimiento) {
       const edad = this.socioEdad(socio);
-      return `${nacimiento.getDate()} de ${this.nombreMes(nacimiento)} de ${nacimiento.getFullYear()}${edad === null ? '' : ` (${edad} anios)`}`;
+      return `${nacimiento.getDate()} de ${this.nombreMes(nacimiento)} de ${nacimiento.getFullYear()}${edad === null ? '' : ` (${edad} años)`}`;
     }
 
     return 'Sin fecha cargada';
@@ -1793,7 +1794,7 @@ export class App {
     const cuotasSocio = this.cuotas().filter((cuota) => cuota.socioId === socio.id);
     const pendiente = cuotasSocio.find((cuota) => cuota.estado !== 'PAGADA');
     return {
-      estado: pendiente ? 'Moroso' : 'Al dia',
+      estado: pendiente ? 'Moroso' : 'Al día',
       importe: pendiente?.saldoPendiente ?? 0,
     };
   }
@@ -1811,7 +1812,7 @@ export class App {
   }
 
   protected estadoCuotaVisible(cuota: CuotaVista): string {
-    return cuota.estado === 'PAGADA' ? 'Al dia' : 'No al dia';
+    return cuota.estado === 'PAGADA' ? 'Al día' : 'No al día';
   }
 
   protected talleresAsignadosTexto(club: ClubAsignado): string {
@@ -1819,7 +1820,7 @@ export class App {
       return 'Todos los talleres';
     }
     if (club.rol === 'OPERADOR') {
-      return 'Todas las actividades (operacion)';
+      return 'Todas las actividades (operación)';
     }
     const nombres = (club.actividadIds ?? [])
       .map((actividadId) => this.actividadesPorClub()[club.clubId]?.find((actividad) => actividad.id === actividadId)?.nombre)
@@ -1864,7 +1865,7 @@ export class App {
 
   protected aplicarFiltrosReporte(): void {
     if ((this.reporteDesde && !this.reporteHasta) || (!this.reporteDesde && this.reporteHasta)) {
-      this.dataError.set('Completa ambas fechas del rango.');
+      this.dataError.set('Completá ambas fechas del rango.');
       return;
     }
     this.cargarReportes();
