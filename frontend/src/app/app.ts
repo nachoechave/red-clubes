@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
@@ -16,25 +16,18 @@ import { ActividadService } from './features/actividades/actividad.service';
 import { CuotaService } from './features/cuotas/cuota.service';
 import { DashboardService } from './features/dashboard/dashboard.service';
 import { ClubContextStore } from './core/club/club-context.store';
-import { formatearImporte } from './core/format/importe';
 import { SociosStore } from './features/socios/socios.store';
 import { CuotasStore } from './features/cuotas/cuotas.store';
-import { fechaNacimientoSocio, nombreMes, socioEdad, socioIniciales } from './features/socios/socio-texto';
 import { GruposStore } from './features/actividades/grupos.store';
 import { ApiErrorStore } from './core/errors/api-error.store';
 import { SolicitudesComponent } from './features/solicitudes/solicitudes';
 import { SolicitudesResumenService } from './features/solicitudes/solicitudes-resumen.service';
-import { HoyComponent } from './features/hoy/hoy';
-import { AtajoHoy, GrupoHoy, PendienteHoy, plural, programaDeHoy, resolverBusqueda } from './features/hoy/hoy.logic';
 import { ModuloClub } from './core/models/gestion.models';
-import { moduloHabilitado, seccionHabilitada } from './core/models/club-config';
 import {
-  LucideBuilding2,
   LucideCalendarDays,
   LucideChartNoAxesColumnIncreasing,
   LucideCirclePercent,
   LucideClipboardCheck,
-  LucideDumbbell,
   LucideHeartHandshake,
   LucideHouse,
   LucideKey,
@@ -45,12 +38,10 @@ import {
 } from '@lucide/angular';
 
 const lucideIcons = [
-  LucideBuilding2,
   LucideCalendarDays,
   LucideChartNoAxesColumnIncreasing,
   LucideCirclePercent,
   LucideClipboardCheck,
-  LucideDumbbell,
   LucideHeartHandshake,
   LucideHouse,
   LucideKey,
@@ -68,7 +59,6 @@ const lucideIcons = [
     ReactiveFormsModule,
     RouterOutlet,
     SolicitudesComponent,
-    HoyComponent,
     ...lucideIcons,
   ],
   templateUrl: './app.html',
@@ -85,7 +75,6 @@ export class App {
   private readonly cuotaService = inject(CuotaService);
   private readonly dashboardService = inject(DashboardService);
   private readonly solicitudesResumenService = inject(SolicitudesResumenService);
-  private readonly destroyRef = inject(DestroyRef);
   /** Estado del club activo compartido con las pantallas que se cargan por ruta. */
   private readonly club = inject(ClubContextStore);
   /** Filtros y participante seleccionado, compartidos con la pantalla de Socios. */
@@ -154,27 +143,20 @@ export class App {
   protected estadoCuentaSocios = this.club.estadoCuentaSocios;
   protected cuotasCargadas = this.club.cuotasCargadas;
   protected dashboard = this.club.dashboard;
-  protected dashboardError = signal('');
-  protected solicitudesPendientes = signal(0);
-  protected ahora = signal(new Date());
+  private readonly dashboardError = this.club.dashboardError;
+  private readonly solicitudesPendientes = this.club.solicitudesPendientes;
   protected menuMovilAbierto = signal(false);
-  protected socioBusqueda = this.sociosStore.busqueda;
-  protected socioEstadoFiltro = this.sociosStore.estadoFiltro;
-  protected socioActividadFiltro = this.sociosStore.actividadFiltro;
   protected socioSeleccionado = this.sociosStore.seleccionado;
   protected historialIntegral = this.club.historialIntegral;
   protected selectedActivityId = this.gruposStore.actividadAsistenciaId;
   protected selectedMember = this.cuotasStore.participante;
-  protected dataError = signal('');
+  /** Errores de carga de datos: los muestran las pantallas (Socios, Actividades...). */
+  private readonly dataError = this.club.errorCarga;
   protected clubActual = this.club.clubActual;
   protected participantesLabel = this.club.participantesLabel;
   protected tiposGrupo = this.gruposStore.tiposGrupo;
-  protected moduloActivo(modulo: ModuloClub): boolean { return moduloHabilitado(this.clubActual(), modulo); }
-  protected seccionDisponible(seccion: string): boolean {
-    if (this.currentUser()?.rol === 'CONSULTOR_GLOBAL') return seccion === 'consulta-global' || seccion === 'configuracion';
-    if (seccion === 'consulta-global') return false;
-    return seccionHabilitada(this.clubActual(), seccion);
-  }
+  protected moduloActivo(modulo: ModuloClub): boolean { return this.club.moduloActivo(modulo); }
+  protected seccionDisponible(seccion: string): boolean { return this.club.seccionDisponible(seccion); }
   protected asistenciaDisponible(grupo: ActividadVista): boolean {
     return this.gruposStore.asistenciaDisponible(grupo);
   }
@@ -199,8 +181,6 @@ export class App {
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       takeUntilDestroyed(),
     ).subscribe((event) => this.activarSeccionDesdeUrl(event.urlAfterRedirects));
-    const reloj = setInterval(() => this.ahora.set(new Date()), 60_000);
-    this.destroyRef.onDestroy(() => clearInterval(reloj));
     // Las pantallas separadas (Socios, Reportes...) piden recargas de datos del club por acá.
     this.club.recargas$.pipe(takeUntilDestroyed()).subscribe((recarga) => {
       if (recarga.tipo === 'grupos') {
@@ -256,132 +236,13 @@ export class App {
     if (this.moduloActivo('CUOTAS')) this.cargarCuotas();
   }
 
-  protected sociosFiltrados = this.sociosStore.filtrados;
-
-
-  // Declaraciones históricas: no tienen importe, vencimiento ni comprobante contable.
-  // Nunca se agregan a deudaTotal ni a los indicadores de recaudación.
-
-
-  // Los CSV históricos no incluyen vencimiento. "No pagó" no equivale a deuda vencida.
-
-
-
-
-  protected deudores = this.cuotasStore.deudores;
-
-
-  protected deudaTotalDeudores = this.cuotasStore.deudaTotalDeudores;
-  protected cuotasVencidasEstadoCuenta = this.cuotasStore.cuotasVencidas;
-
-  protected sociosMorosos = this.club.sociosMorosos;
-
-
-  protected sociosAlDia = computed(() => Math.max(0, this.socios().length - this.sociosMorosos()));
-
-  protected metrics = computed(() => {
-    const dashboard = this.dashboard();
-    if (this.esBomberos()) {
-      return [
-        { label: 'Socios activos', value: String(this.socios().filter((socio) => socio.estado === 'ACTIVO').length || dashboard?.sociosActivos || 0), change: `${this.socios().length || dashboard?.sociosTotales || 0} socios totales`, tone: 'success' },
-        { label: 'Deudores', value: String(this.deudores().length), change: this.formatearImporte(this.deudaTotalDeudores()), tone: 'warning' },
-        { label: 'Cuotas vencidas', value: String(this.cuotasVencidasEstadoCuenta()), change: 'Cuotas que requieren seguimiento', tone: 'warning' },
-        { label: 'Recaudación', value: this.formatearImporte(dashboard?.totalCobrado ?? 0), change: 'Total cobrado en el período', tone: 'success' },
-      ];
-    }
-    return [
-      ...(this.esSuperusuario() ? [{ label: 'Clubes activos', value: String(this.clubes().filter((club) => club.estado === 'ACTIVO').length), change: `${this.clubes().length} instituciones en total`, tone: 'info' }] : []),
-      { section: 'socios', label: `${this.participantesLabel()} activos`, value: String(this.socios().filter((socio) => socio.estado === 'ACTIVO').length || dashboard?.sociosActivos || 0), change: `${this.socios().length || dashboard?.sociosTotales || 0} en total`, tone: 'success' },
-      { section: 'actividades', label: 'Grupos', value: String(this.actividades().filter((actividad) => actividad.estado === 'ACTIVA').length || dashboard?.actividadesActivas || 0), change: `${this.actividades().length} grupos registrados`, tone: 'violet' },
-      { section: 'inscripciones', label: 'Inscripciones', value: String(this.inscriptosTotalActividades()), change: 'Asignaciones a grupos', tone: 'info' },
-      { section: 'asistencias', label: 'Asistencias', value: String(dashboard?.asistenciaMes ?? 0), change: 'Del período actual', tone: 'warning' },
-      { section: 'cuotas', label: 'Recaudación', value: this.formatearImporte(dashboard?.totalCobrado ?? 0), change: 'Cobrado en el período', tone: 'success' },
-    ].filter(metric => !metric.section || this.seccionDisponible(metric.section));
-  });
-
-  protected actividadesProximasDelClub = computed(() => this.dashboard()?.proximasActividades ?? []);
-
-  protected atajosHoy = computed<AtajoHoy[]>(() => [
-    { texto: 'Registrar un pago', seccion: 'cuotas' },
-    { texto: 'Anotar un socio', seccion: 'nuevo-socio' },
-    { texto: 'Tomar asistencia', seccion: 'asistencias' },
-    { texto: 'Ver quién debe', seccion: this.esBomberos() ? 'deudores' : 'cuotas' },
-  ].filter((atajo) => this.seccionDisponible(atajo.seccion)));
-  protected pendientesHoy = computed<PendienteHoy[]>(() => {
-    const pendientes: PendienteHoy[] = [];
-    const solicitudes = this.solicitudesPendientes();
-    if (solicitudes > 0 && this.esAdministradorClubActual() && this.moduloActivo('PARTICIPANTES')) {
-      pendientes.push({ id: 'solicitudes', numero: solicitudes, titulo: `${solicitudes} ${plural(solicitudes, 'persona quiere hacerse socia', 'personas quieren hacerse socias')}`, detalle: 'Llegaron por el formulario de la web y esperan tu revisión', accion: 'Revisar', seccion: 'solicitudes' });
-    }
-    if (this.moduloActivo('CUOTAS') && this.cuotasCargadas()) {
-      const morosos = this.sociosMorosos();
-      if (morosos > 0) {
-        pendientes.push({ id: 'morosos', numero: morosos, titulo: `${morosos} ${plural(morosos, 'socio debe', 'socios deben')} cuotas`, detalle: 'Revisá quién debe y cuánto', accion: 'Ver quién debe', seccion: this.esBomberos() ? 'deudores' : 'cuotas' });
-      }
-      const vencidas = this.cuotas().filter((cuota) => cuota.estado === 'VENCIDA').length;
-      if (vencidas > 0) {
-        pendientes.push({ id: 'vencidas', numero: vencidas, titulo: `${vencidas} ${plural(vencidas, 'cuota vencida', 'cuotas vencidas')}`, detalle: `${this.formatearImporte(this.deudaPorEstado().vencida)} para cobrar`, accion: 'Ver cuotas', seccion: 'cuotas' });
-      }
-    }
-    return pendientes;
-  });
-  protected programaHoy = computed<GrupoHoy[]>(() => programaDeHoy(this.actividades(), this.ahora(), (actividad) => this.asistenciaDisponible(actividad)));
-  protected dashboardCargando = computed(() => this.dashboard() === null && !this.dashboardError());
   protected itemsNavInferior = computed(() => this.navItems().filter((item) => ['dashboard', 'socios', 'actividades', 'cuotas', 'deudores', 'consulta-global'].includes(item.id)).slice(0, 4));
-  protected cuotasPendientesDelClub = computed(() => this.cuotasCargadas() ? this.cuotas().filter((cuota) => cuota.estado !== 'PAGADA').slice(0, 4) : this.dashboard()?.cuotasPendientes ?? []);
-  protected sociosActivosClub = computed(() => this.socios().filter((socio) => socio.estado === 'ACTIVO').length);
-  protected sociosInactivosClub = computed(() => this.socios().filter((socio) => socio.estado === 'INACTIVO').length);
-  protected totalDeudaClub = computed(() => this.cuotas().filter((cuota) => cuota.estado !== 'PAGADA' && cuota.estado !== 'ANULADA').reduce((total, cuota) => total + cuota.saldoPendiente, 0));
-  protected cantidadCuotasDeuda = computed(() => this.cuotas().filter((cuota) => cuota.estado !== 'PAGADA' && cuota.estado !== 'ANULADA').length);
-  protected actividadesActivasClub = computed(() => this.actividades().filter((actividad) => actividad.estado === 'ACTIVA').length);
-  protected cupoTotalActividades = computed(() => this.actividades().reduce((total, actividad) => total + (actividad.cupo ?? 0), 0));
-  protected inscriptosTotalActividades = computed(() => this.actividades().reduce((total, actividad) => total + actividad.inscriptos, 0));
-  protected deudaPorEstado = this.cuotasStore.deudaPorEstado;
-
-  protected porcentajeCobranza = this.cuotasStore.porcentajeCobranza;
-
-  protected distribucionSociosActivos = computed(() => {
-    const total = this.socios().length;
-    return total > 0 ? Math.round((this.sociosActivosClub() / total) * 100) : 0;
-  });
-  protected alertasGestion = computed(() => {
-    const alertas: { titulo: string; detalle: string; tono: 'danger' | 'warning' | 'info' }[] = [];
-    const vencidas = this.cuotas().filter((cuota) => cuota.estado === 'VENCIDA');
-    const completas = this.actividades().filter((actividad) => (actividad.cupo ?? 0) > 0 && actividad.inscriptos >= (actividad.cupo ?? 0));
-    if (vencidas.length > 0) {
-      alertas.push({ titulo: `${vencidas.length} cuotas vencidas`, detalle: `${this.formatearImporte(this.deudaPorEstado().vencida)} requieren seguimiento`, tono: 'danger' });
-    }
-    if (completas.length > 0) {
-      alertas.push({ titulo: `${completas.length} actividades sin cupo`, detalle: 'Revisá la capacidad antes de nuevas inscripciones', tono: 'warning' });
-    }
-    if (this.socios().some((socio) => !socio.telefono || !socio.direccion)) {
-      alertas.push({ titulo: 'Información incompleta', detalle: 'Hay socios con datos de contacto pendientes', tono: 'info' });
-    }
-    return alertas;
-  });
-  protected asistenciaBars = computed(() => this.normalizarBarras(this.dashboard()?.asistenciaMensual ?? []));
-  protected cumpleaniosDelMes = computed(() => {
-    const mesActual = new Date().getMonth();
-    return this.socios()
-      .map((socio) => {
-        const nacimiento = fechaNacimientoSocio(socio);
-        const edad = this.socioEdad(socio);
-        return nacimiento && edad !== null ? { socio, nacimiento, edad } : null;
-      })
-      .filter((cumple): cumple is { socio: SocioVista; nacimiento: Date; edad: number } => cumple !== null && cumple.nacimiento.getMonth() === mesActual)
-      .sort((a, b) => a.nacimiento.getDate() - b.nacimiento.getDate())
-      .slice(0, 4);
-  });
-  protected actividadesFiltro = this.sociosStore.nombresDeGrupo;
 
   protected nombreClubActivo(): string {
     return this.club.nombreClubActivo();
   }
 
-  protected logoClubActivo(): string | null {
-    const clubActivoId = this.clubActivoId();
-    return this.clubesDisponibles().find((club) => club.clubId === clubActivoId)?.logoUrl ?? null;
-  }
+  protected logoClubActivo = this.club.logoClubActivo;
 
   protected login(): void {
     this.loginError.set('');
@@ -528,13 +389,6 @@ export class App {
     return usuario?.rol === 'SUPERUSUARIO' || usuario?.clubes.some((club) => club.clubId === clubId && club.rol === 'ADMINISTRADOR') === true;
   }
 
-  protected puedeOperarClubActual(): boolean {
-    const usuario = this.currentUser();
-    const clubId = this.clubActivoId();
-    return usuario?.rol === 'SUPERUSUARIO' || usuario?.clubes.some((club) =>
-      club.clubId === clubId && (club.rol === 'ADMINISTRADOR' || club.rol === 'OPERADOR')) === true;
-  }
-
   protected nombreUsuarioActual(): string {
     const usuario = this.currentUser();
     return usuario ? `${usuario.nombre} ${usuario.apellido}` : 'Usuario';
@@ -551,29 +405,9 @@ export class App {
 
   protected readonly rolVisible = rolVisible;
 
-  protected seleccionarActividadAsistencia(actividad: ActividadVista): void {
-    if (this.gruposStore.tomarAsistencia(actividad)) this.goTo('asistencias');
-  }
-
-  protected socioEdad(socio: SocioVista): number | null {
-    return socioEdad(socio);
-  }
-
-  protected socioAvatarIniciales(socio: SocioVista): string {
-    return socioIniciales(socio);
-  }
-
-  protected socioActividadesPreview(socio: SocioVista): ActividadVista[] {
-    return this.sociosStore.gruposDe(socio);
-  }
-
   /** Abre la ficha del participante (la pantalla de Socios la muestra). */
   protected prepararInscripcionesSocio(socio: SocioVista): void {
     this.sociosStore.seleccionar(socio);
-  }
-
-  protected formatearImporte(importe: number): string {
-    return formatearImporte(importe);
   }
 
   private restaurarSesion(): void {
@@ -757,7 +591,6 @@ export class App {
       next: (dashboard) => this.dashboard.set(dashboard),
       error: () => {
         this.dashboardError.set('No se pudo cargar el dashboard.');
-        this.dataError.set('No se pudo cargar el dashboard.');
       },
     });
     this.cargarSolicitudesPendientes(clubId);
@@ -774,45 +607,8 @@ export class App {
     });
   }
 
-  protected reintentarDashboard(): void {
-    this.dataError.set('');
-    this.cargarDashboard();
-  }
-
-  protected irDesdeHoy(seccion: string): void {
-    this.goTo(seccion);
-  }
-
-  protected buscarDesdeHoy(texto: string): void {
-    const resultado = resolverBusqueda(texto, (seccion) => this.seccionDisponible(seccion));
-    if (!resultado) return;
-    if (resultado.tipo === 'seccion') {
-      this.goTo(resultado.seccion);
-      return;
-    }
-    if (this.seccionDisponible('socios')) {
-      this.socioBusqueda.set(resultado.texto);
-      this.goTo('socios');
-    }
-  }
-
-  protected abrirGrupoDesdeHoy(grupo: GrupoHoy): void {
-    const actividad = this.actividades().find((item) => item.id === grupo.id);
-    if (!actividad) return;
-    if (grupo.tipoAccion === 'asistencia') {
-      this.seleccionarActividadAsistencia(actividad);
-      return;
-    }
-    void this.router.navigateByUrl(`/actividades/${actividad.id}`);
-  }
-
   protected alternarMenuMovil(): void {
     this.menuMovilAbierto.update((abierto) => !abierto);
-  }
-
-  private normalizarBarras(datos: { valor: number }[]): number[] {
-    const max = Math.max(1, ...datos.map((item) => item.valor));
-    return datos.map((item) => Math.max(8, Math.round((item.valor / max) * 100)));
   }
 
   private periodoActualIso(): string {
@@ -820,7 +616,4 @@ export class App {
     return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
   }
 
-  protected fechaCumpleTexto(fecha: Date): string {
-    return `${fecha.getDate()} de ${nombreMes(fecha)}`;
-  }
 }

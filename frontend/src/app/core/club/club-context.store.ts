@@ -3,7 +3,7 @@ import { Subject } from 'rxjs';
 import { AuthSessionStore } from '../auth/auth-session.store';
 import { ClubAsignado } from '../auth/auth.models';
 import { ActividadVista, ClubVista, CuotaVista, DashboardData, EstadoCuentaSocioVista, ModuloClub, SocioVista } from '../models/gestion.models';
-import { etiquetaParticipantes, moduloHabilitado } from '../models/club-config';
+import { etiquetaParticipantes, moduloHabilitado, seccionHabilitada } from '../models/club-config';
 import type { HistorialCuotaImportada } from '../../features/socios/socio.service';
 
 /** Pedidos de las pantallas al shell para que vuelva a cargar datos del club. */
@@ -46,6 +46,14 @@ export class ClubContextStore {
   /** Meses declarados en las importaciones CSV históricas (no son cobros contables). */
   readonly historialIntegral = signal<HistorialCuotaImportada[]>([]);
   readonly dashboard = signal<DashboardData | null>(null);
+  readonly dashboardError = signal('');
+  /** Pedidos de alta que llegaron por la web y esperan revisión (solo para administradores). */
+  readonly solicitudesPendientes = signal(0);
+  /**
+   * Error al cargar los datos del club (socios, grupos, historial...). Lo fija App; lo muestran
+   * Socios, el alta de socio, Actividades y Asistencias, como antes de separarlas.
+   */
+  readonly errorCarga = signal('');
 
   readonly clubActual = computed(() => this.clubes().find((club) => club.id === this.clubActivoId()));
   readonly participantesLabel = computed(() => etiquetaParticipantes(this.clubActual()));
@@ -57,6 +65,11 @@ export class ClubContextStore {
     const clubActivoId = this.clubActivoId();
     return this.clubesDisponibles().find((club) => club.clubId === clubActivoId)?.clubNombre ?? 'Sin club';
   });
+  readonly logoClubActivo = computed(() => {
+    const clubActivoId = this.clubActivoId();
+    return this.clubesDisponibles().find((club) => club.clubId === clubActivoId)?.logoUrl ?? null;
+  });
+  readonly esBomberos = computed(() => this.clubActual()?.tipoInstitucion === 'BOMBEROS');
   /** Participantes con alguna cuota sin pagar. Mientras no llegan las cuotas usa el dato del dashboard. */
   readonly sociosMorosos = computed(() => {
     if (!this.cuotasCargadas()) {
@@ -68,6 +81,13 @@ export class ClubContextStore {
 
   moduloActivo(modulo: ModuloClub): boolean {
     return moduloHabilitado(this.clubActual(), modulo);
+  }
+
+  /** Si la sección existe para el usuario y los módulos del club activo. */
+  seccionDisponible(seccion: string): boolean {
+    if (this.sesion.usuario()?.rol === 'CONSULTOR_GLOBAL') return seccion === 'consulta-global' || seccion === 'configuracion';
+    if (seccion === 'consulta-global') return false;
+    return seccionHabilitada(this.clubActual(), seccion);
   }
 
   /** Superusuario o administrador del club activo. */
@@ -101,5 +121,8 @@ export class ClubContextStore {
     this.estadoCuentaSocios.set([]);
     this.historialIntegral.set([]);
     this.dashboard.set(null);
+    this.dashboardError.set('');
+    this.solicitudesPendientes.set(0);
+    this.errorCarga.set('');
   }
 }

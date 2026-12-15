@@ -6,7 +6,6 @@ const emptyRoute = () => import('./core/routing/empty-route.component').then((mo
 
 const protectedSections = [
   'consulta-global',
-  'dashboard',
   'solicitudes',
 ];
 
@@ -14,6 +13,7 @@ export const routes: Routes = [
   { path: 'login', loadComponent: emptyRoute, canActivate: [guestGuard] },
   ...protectedSections.map((path) => ({ path, loadComponent: emptyRoute, canActivate: [authGuard] })),
   // Pantallas ya separadas de App.
+  { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard-page').then((module) => module.DashboardPage), canActivate: [authGuard] },
   { path: 'socios', loadComponent: sociosPage, canActivate: [authGuard] },
   { path: 'socios/nuevo', loadComponent: () => import('./features/socios/nuevo-socio-page').then((module) => module.NuevoSocioPage), canActivate: [authGuard] },
   { path: 'socios/:id', loadComponent: sociosPage, canActivate: [authGuard] },
