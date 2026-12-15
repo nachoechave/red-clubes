@@ -7,13 +7,12 @@ import { MonoTypeOperatorFunction, Subject, filter, finalize, pipe, takeUntil } 
 import { AuthSessionStore } from './core/auth/auth-session.store';
 import { AuthService } from './core/auth/auth.service';
 import { ClubAsignado, RolClub, RolUsuario, UsuarioApp } from './core/auth/auth.models';
-import { ActividadVista, AsignacionUsuarioForm, AsistenciaVista, ClubVista, EstadoActividad, EstadoAsistencia, SocioVista } from './core/models/gestion.models';
+import { ActividadVista, AsignacionUsuarioForm, ClubVista, SocioVista } from './core/models/gestion.models';
 import { ClubService } from './features/clubes/club.service';
 import { ConsultaGlobalService, ClubConsulta, SocioConsulta } from './features/consulta-global/consulta-global.service';
 import { SocioService } from './features/socios/socio.service';
 import { ActividadService } from './features/actividades/actividad.service';
 import { CuotaService } from './features/cuotas/cuota.service';
-import { AsistenciaService } from './features/asistencias/asistencia.service';
 import { DashboardService } from './features/dashboard/dashboard.service';
 import { ClubContextStore } from './core/club/club-context.store';
 import { formatearImporte } from './core/format/importe';
@@ -21,13 +20,14 @@ import { SociosStore } from './features/socios/socios.store';
 import { CuotasStore } from './features/cuotas/cuotas.store';
 import { fechaNacimientoSocio, nombreMes, socioEdad, socioIniciales } from './features/socios/socio-texto';
 import { UsuarioService } from './features/usuarios/usuario.service';
+import { GruposStore } from './features/actividades/grupos.store';
 import { ApiErrorStore } from './core/errors/api-error.store';
 import { SolicitudesComponent } from './features/solicitudes/solicitudes';
 import { SolicitudesResumenService } from './features/solicitudes/solicitudes-resumen.service';
 import { HoyComponent } from './features/hoy/hoy';
 import { AtajoHoy, GrupoHoy, PendienteHoy, plural, programaDeHoy, resolverBusqueda } from './features/hoy/hoy.logic';
-import { ModuloClub, NombreParticipantes, TipoGrupo } from './core/models/gestion.models';
-import { moduloHabilitado, seccionHabilitada, TIPOS_GRUPO, MODULOS_LEGACY } from './core/models/club-config';
+import { ModuloClub, NombreParticipantes } from './core/models/gestion.models';
+import { moduloHabilitado, seccionHabilitada, MODULOS_LEGACY } from './core/models/club-config';
 import {
   LucideBuilding2,
   LucideCalendarDays,
@@ -36,16 +36,10 @@ import {
   LucideClipboardCheck,
   LucideDumbbell,
   LucideHeartHandshake,
-  LucideHeartPulse,
   LucideHouse,
   LucideKey,
-  LucideMusic,
-  LucidePalette,
   LucideSettings,
-  LucideTheater,
-  LucideUserRoundCheck,
   LucideUserPlus,
-  LucideUserX,
   LucideUsers,
   LucideWalletCards,
 } from '@lucide/angular';
@@ -58,16 +52,10 @@ const lucideIcons = [
   LucideClipboardCheck,
   LucideDumbbell,
   LucideHeartHandshake,
-  LucideHeartPulse,
   LucideHouse,
   LucideKey,
-  LucideMusic,
-  LucidePalette,
   LucideSettings,
-  LucideTheater,
   LucideUserPlus,
-  LucideUserRoundCheck,
-  LucideUserX,
   LucideUsers,
   LucideWalletCards,
 ];
@@ -95,7 +83,6 @@ export class App {
   private readonly socioService = inject(SocioService);
   private readonly actividadService = inject(ActividadService);
   private readonly cuotaService = inject(CuotaService);
-  private readonly asistenciaService = inject(AsistenciaService);
   private readonly dashboardService = inject(DashboardService);
   private readonly solicitudesResumenService = inject(SolicitudesResumenService);
   private readonly destroyRef = inject(DestroyRef);
@@ -105,6 +92,7 @@ export class App {
   private readonly sociosStore = inject(SociosStore);
   /** Cobranza compartida con las pantallas de Cuotas y Deudores. */
   private readonly cuotasStore = inject(CuotasStore);
+  private readonly gruposStore = inject(GruposStore);
   private readonly usuarioService = inject(UsuarioService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly apiErrorStore = inject(ApiErrorStore);
@@ -178,7 +166,6 @@ export class App {
   protected cuotas = this.club.cuotas;
   protected estadoCuentaSocios = this.club.estadoCuentaSocios;
   protected cuotasCargadas = this.club.cuotasCargadas;
-  protected asistencia = signal<AsistenciaVista[]>([]);
   protected dashboard = this.club.dashboard;
   protected dashboardError = signal('');
   protected solicitudesPendientes = signal(0);
@@ -195,19 +182,12 @@ export class App {
   protected clubPanelAbierto = signal(false);
   protected clubEditando = signal<ClubVista | null>(null);
   protected clubForm: ClubVista = this.crearClubVacio();
-  protected selectedActivityId = signal<number | null>(null);
-  protected selectedAttendanceDate = signal(this.fechaActualIso());
-  protected asistenciaBusqueda = signal('');
-  protected asistenciaEstadoFiltro = signal('TODOS');
+  protected selectedActivityId = this.gruposStore.actividadAsistenciaId;
   protected selectedMember = this.cuotasStore.participante;
   protected dataError = signal('');
   protected clubActual = this.club.clubActual;
   protected participantesLabel = this.club.participantesLabel;
-  protected tiposGrupo = computed(() => TIPOS_GRUPO.filter(tipo => this.moduloActivo(tipo.modulo)));
-  protected grupoTipoFiltro = signal<TipoGrupo | 'TODOS'>('TODOS');
-  protected gruposVisibles = computed(() => this.actividades().filter(grupo =>
-    this.tiposGrupo().some(tipo => tipo.tipo === (grupo.tipo ?? 'ACTIVIDAD')) &&
-    (this.grupoTipoFiltro() === 'TODOS' || grupo.tipo === this.grupoTipoFiltro())));
+  protected tiposGrupo = this.gruposStore.tiposGrupo;
   protected readonly opcionesModulos: { id: ModuloClub; nombre: string }[] = [
     { id: 'PARTICIPANTES', nombre: 'Participantes' }, { id: 'CATEGORIAS', nombre: 'Categorías' },
     { id: 'ACTIVIDADES', nombre: 'Actividades' }, { id: 'TALLERES', nombre: 'Talleres' },
@@ -224,7 +204,7 @@ export class App {
     return seccionHabilitada(this.clubActual(), seccion);
   }
   protected asistenciaDisponible(grupo: ActividadVista): boolean {
-    return this.moduloActivo('ASISTENCIAS') && grupo.asistenciaHabilitada !== false;
+    return this.gruposStore.asistenciaDisponible(grupo);
   }
   protected alternarModulo(modulo: ModuloClub, habilitado: boolean): void {
     this.configModulos = habilitado ? [...new Set([...this.configModulos, modulo])] : this.configModulos.filter(item => item !== modulo);
@@ -242,30 +222,6 @@ export class App {
       error: error => this.configuracionClubMensaje.set(error.error?.message ?? 'No se pudo guardar la configuración.'),
     });
   }
-  protected nuevaActividad = {
-    tipo: 'ACTIVIDAD' as TipoGrupo,
-    disciplina: '', anioCategoria: '', asistenciaHabilitada: true,
-    nombre: '',
-    profesor: '',
-    profesorUsuarioId: null as number | null,
-    dias: '',
-    categoria: 'Bienestar',
-    icono: 'check',
-    cupo: 20 as number | null,
-  };
-  protected actividadEditando = signal<ActividadVista | null>(null);
-  protected actividadForm = {
-    tipo: 'ACTIVIDAD' as TipoGrupo,
-    disciplina: '', anioCategoria: '', asistenciaHabilitada: true,
-    nombre: '',
-    profesor: '',
-    profesorUsuarioId: null as number | null,
-    dias: '',
-    categoria: 'Bienestar',
-    icono: 'check',
-    cupo: 20 as number | null,
-    estado: 'ACTIVA' as EstadoActividad,
-  };
   protected nuevoUsuario = {
     dni: '',
     nombre: '',
@@ -292,11 +248,6 @@ export class App {
     { id: 'usuarios', label: 'Usuarios y roles', icon: 'key' },
     { id: 'configuracion', label: 'Configuración', icon: 'settings' },
   ];
-  protected readonly diasSemana = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo'];
-  protected nuevaActividadDia = 'Martes';
-  protected nuevaActividadHora = '10:00';
-  protected actividadFormDia = 'Martes';
-  protected actividadFormHora = '10:00';
 
   constructor() {
     this.router.events.pipe(
@@ -311,6 +262,8 @@ export class App {
         this.cargarActividades();
       } else if (recarga.tipo === 'cuotas') {
         if (this.moduloActivo('CUOTAS')) this.cargarCuotas();
+        this.cargarDashboard();
+      } else if (recarga.tipo === 'dashboard') {
         this.cargarDashboard();
       } else {
         this.cargarDatosClub(recarga.socioSeleccionadoId);
@@ -349,7 +302,7 @@ export class App {
 
     return true;
   }).map(item => ({ ...item, label: item.id === 'clubes' ? this.institucionesLabel() : item.id === 'socios' ? this.participantesLabel()
-    : item.id === 'actividades' ? (this.tiposGrupo().length === 1 ? ({ ACTIVIDAD: 'Actividades', TALLER: 'Talleres', CATEGORIA_DEPORTIVA: 'Categorías' }[this.tiposGrupo()[0].tipo]) : 'Grupos') : item.label })));
+    : item.id === 'actividades' ? this.gruposStore.titulo() : item.label })));
 
   protected sectionTitle = computed(() => this.navItems().find((item) => item.id === this.activeSection())?.label ?? 'Inicio');
   protected institucionesLabel = computed(() => this.esSuperusuario() ? 'Clubes' : this.clubes().length > 1 ? 'Mis instituciones' : 'Mi institución');
@@ -438,20 +391,6 @@ export class App {
   protected actividadesActivasClub = computed(() => this.actividades().filter((actividad) => actividad.estado === 'ACTIVA').length);
   protected cupoTotalActividades = computed(() => this.actividades().reduce((total, actividad) => total + (actividad.cupo ?? 0), 0));
   protected inscriptosTotalActividades = computed(() => this.actividades().reduce((total, actividad) => total + actividad.inscriptos, 0));
-  protected profesoresDelClubActual = computed(() => {
-    const clubId = this.clubActivoId();
-    if (!clubId) {
-      return [];
-    }
-
-    return this.usuarios()
-      .filter((usuario) => usuario.estado === 'ACTIVO')
-      .filter((usuario) => usuario.rol === 'PROFESOR')
-      .filter((usuario) => usuario.clubes.some((club) => club.clubId === clubId && club.rol === 'PROFESOR'))
-      .sort((a, b) => `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`));
-  });
-  protected responsablesDelClubActual = computed(() => this.usuarios()
-    .filter(usuario => usuario.estado === 'ACTIVO' && usuario.clubes.some(club => club.clubId === this.clubActivoId())));
   protected deudaPorEstado = this.cuotasStore.deudaPorEstado;
 
   protected porcentajeCobranza = this.cuotasStore.porcentajeCobranza;
@@ -489,52 +428,6 @@ export class App {
       .slice(0, 4);
   });
   protected actividadesFiltro = this.sociosStore.nombresDeGrupo;
-
-  protected actividadesParaAsistencia = computed(() => this.actividades().filter((actividad) => this.asistenciaDisponible(actividad) && this.esFechaDeClase(actividad.dias, this.selectedAttendanceDate())));
-  protected actividadSeleccionada = computed(() => this.actividades().find((actividad) => actividad.id === this.selectedActivityId()) ?? null);
-  protected actividadDetalleRuta = computed(() => this.actividadRutaId
-    ? this.actividades().find((actividad) => actividad.id === this.actividadRutaId) ?? null
-    : null);
-  protected asistenciaFiltrada = computed(() => {
-    const busqueda = this.asistenciaBusqueda().trim().toLowerCase();
-    const estado = this.asistenciaEstadoFiltro();
-
-    return this.asistencia().filter((item) => {
-      const coincideEstado = estado === 'TODOS' || item.estado === estado;
-      const texto = `${item.socioNombre} ${item.socioDni} ${item.socioTelefono}`.toLowerCase();
-      return coincideEstado && (!busqueda || texto.includes(busqueda));
-    });
-  });
-  protected asistenciaPresentes = computed(() => this.asistencia().filter((item) => item.estado === 'PRESENTE').length);
-  protected asistenciaAusentes = computed(() => this.asistencia().filter((item) => item.estado === 'AUSENTE').length);
-  protected asistenciaJustificadas = computed(() => this.asistencia().filter((item) => item.estado === 'JUSTIFICADO').length);
-  protected asistenciaPorcentaje = computed(() => {
-    const total = this.asistencia().length;
-    return total === 0 ? 0 : Math.round((this.asistenciaPresentes() / total) * 100);
-  });
-  protected esFechaDeClaseSeleccionada = computed(() => {
-    const actividad = this.actividadSeleccionada();
-    return actividad && this.asistenciaDisponible(actividad) ? this.esFechaDeClase(actividad.dias, this.selectedAttendanceDate()) : false;
-  });
-  protected puedeEditarAsistencia = computed(() => {
-    if (!this.esFechaDeClaseSeleccionada()) {
-      return false;
-    }
-
-    return this.puedeOperarClubActual() || this.selectedAttendanceDate() === this.fechaActualIso();
-  });
-  protected avisoAsistencia = computed(() => {
-    if (!this.actividadSeleccionada()) {
-      return 'Seleccioná una actividad para tomar asistencia.';
-    }
-    if (!this.esFechaDeClaseSeleccionada()) {
-      return 'La fecha elegida no corresponde a los días de clase de esta actividad.';
-    }
-    if (!this.puedeOperarClubActual() && this.selectedAttendanceDate() !== this.fechaActualIso()) {
-      return 'Los profesores solo pueden guardar asistencia el día de la clase.';
-    }
-    return '';
-  });
 
   protected nombreClubActivo(): string {
     return this.club.nombreClubActivo();
@@ -620,12 +513,6 @@ export class App {
     if (section === 'usuarios' && this.puedeAdministrarUsuarios()) {
       this.cargarUsuarios();
     }
-    if (section === 'actividades' && this.puedeAdministrarUsuarios()) {
-      this.cargarUsuarios();
-    }
-    if (section === 'asistencias') {
-      this.cargarAsistencia();
-    }
   }
 
   protected toggleSidebar(): void {
@@ -660,7 +547,6 @@ export class App {
     this.cuotas.set([]);
     this.estadoCuentaSocios.set([]);
     this.cuotasCargadas.set(false);
-    this.asistencia.set([]);
     this.dashboard.set(null);
     this.consultaSocios.set([]);
     this.consultaClubes.set([]);
@@ -989,164 +875,8 @@ export class App {
     this.clubForm.logoUrl = null;
   }
 
-  protected crearActividad(): void {
-    const clubId = this.clubActivoId();
-    this.dataError.set('');
-    if (!clubId || !this.nuevaActividad.nombre.trim()) return;
-
-    const payload = {
-      ...this.nuevaActividad,
-      dias: this.nuevaActividad.tipo === 'CATEGORIA_DEPORTIVA' ? '' : this.formatearDiaHorario(this.nuevaActividadDia, this.nuevaActividadHora),
-      cupo: this.nuevaActividad.tipo === 'CATEGORIA_DEPORTIVA' ? null : this.nuevaActividad.cupo,
-      asistenciaHabilitada: this.moduloActivo('ASISTENCIAS') && this.nuevaActividad.asistenciaHabilitada,
-    };
-
-    this.actividadService.crearGrupo(clubId, payload).subscribe({
-      next: (actividad) => {
-        this.nuevaActividad = {
-          tipo: this.tiposGrupo()[0]?.tipo ?? 'ACTIVIDAD',
-          disciplina: '', anioCategoria: '', asistenciaHabilitada: this.moduloActivo('ASISTENCIAS'),
-          nombre: '',
-          profesor: '',
-          profesorUsuarioId: null,
-          dias: '',
-          categoria: 'Bienestar',
-          icono: 'check',
-          cupo: 20,
-        };
-        this.nuevaActividadDia = 'Martes';
-        this.nuevaActividadHora = '10:00';
-        this.selectedActivityId.set(actividad.id);
-        this.cargarDatosClub();
-      },
-      error: (error) => this.dataError.set(error.error?.message ?? 'No se pudo crear la actividad.'),
-    });
-  }
-
-  protected editarActividad(actividad: ActividadVista): void {
-    if (!this.esAdministradorClubActual()) {
-      return;
-    }
-
-    const horario = this.extraerDiaHorario(actividad.dias);
-    this.actividadEditando.set(actividad);
-    this.actividadForm = {
-      tipo: actividad.tipo ?? 'ACTIVIDAD',
-      disciplina: actividad.disciplina ?? '', anioCategoria: actividad.anioCategoria ?? '',
-      asistenciaHabilitada: actividad.asistenciaHabilitada !== false,
-      nombre: actividad.nombre,
-      profesor: actividad.profesor,
-      profesorUsuarioId: actividad.profesorUsuarioId
-        ?? this.profesoresDelClubActual().find((profesor) => `${profesor.nombre} ${profesor.apellido}` === actividad.profesor)?.id
-        ?? null,
-      dias: actividad.dias,
-      categoria: actividad.categoria,
-      icono: actividad.icono,
-      cupo: actividad.cupo,
-      estado: actividad.estado,
-    };
-    this.actividadFormDia = horario.dia;
-    this.actividadFormHora = horario.hora;
-  }
-
-  protected guardarActividadEditada(): void {
-    const clubId = this.clubActivoId();
-    const actividad = this.actividadEditando();
-    this.dataError.set('');
-
-    if (!clubId || !actividad || !this.esAdministradorClubActual()) return;
-
-    const payload = {
-      ...this.actividadForm,
-      dias: this.actividadForm.tipo === 'CATEGORIA_DEPORTIVA' ? '' : this.formatearDiaHorario(this.actividadFormDia, this.actividadFormHora),
-      cupo: this.actividadForm.tipo === 'CATEGORIA_DEPORTIVA' ? null : this.actividadForm.cupo,
-      asistenciaHabilitada: this.moduloActivo('ASISTENCIAS') && this.actividadForm.asistenciaHabilitada,
-    };
-
-    this.actividadService
-      .actualizarGrupo(clubId, actividad.id, payload)
-      .subscribe({
-        next: () => {
-          this.actividadEditando.set(null);
-          this.cargarDatosClub();
-        },
-        error: (error) => {
-          this.dataError.set(error.error?.message ?? 'No se pudo guardar la actividad.');
-        },
-      });
-  }
-
-  protected cancelarEdicionActividad(): void {
-    this.actividadEditando.set(null);
-  }
-
   protected seleccionarActividadAsistencia(actividad: ActividadVista): void {
-    if (!this.asistenciaDisponible(actividad)) return;
-    const horario = this.extraerDiaHorario(actividad.dias);
-    if (this.puedeOperarClubActual() && !this.esFechaDeClase(actividad.dias, this.selectedAttendanceDate())) {
-      this.selectedAttendanceDate.set(this.proximaFechaParaDia(horario.dia));
-    }
-    this.selectedActivityId.set(actividad.id);
-    this.goTo('asistencias');
-    this.cargarAsistencia();
-  }
-
-  protected cambiarActividadAsistencia(actividadId: number | null): void {
-    this.selectedActivityId.set(actividadId === null ? null : Number(actividadId));
-    this.cargarAsistencia();
-  }
-
-  protected cambiarFechaAsistencia(fecha: string): void {
-    this.selectedAttendanceDate.set(fecha);
-    this.cargarAsistencia();
-  }
-
-  protected cargarAsistencia(): void {
-    const clubId = this.clubActivoId();
-    const actividadId = this.selectedActivityId();
-    if (!clubId || !actividadId || !this.esFechaDeClaseSeleccionada()) {
-      this.asistencia.set([]);
-      return;
-    }
-    this.dataError.set('');
-    this.asistenciaService.listar(clubId, actividadId, this.selectedAttendanceDate()).pipe(this.delClubActivo(clubId)).subscribe({
-      next: (asistencia) => this.asistencia.set(asistencia),
-      error: () => this.dataError.set('No se pudo cargar la asistencia.'),
-    });
-  }
-
-  protected cambiarEstadoAsistencia(item: AsistenciaVista, estado: EstadoAsistencia): void {
-    if (!this.puedeEditarAsistencia()) {
-      return;
-    }
-
-    this.asistencia.update((asistencias) => asistencias.map((actual) => actual.socioId === item.socioId
-      ? { ...actual, estado, presente: estado === 'PRESENTE' }
-      : actual));
-  }
-
-  protected marcarTodosPresentes(): void {
-    if (!this.puedeEditarAsistencia()) {
-      return;
-    }
-
-    this.asistencia.update((asistencias) => asistencias.map((item) => ({ ...item, estado: 'PRESENTE', presente: true })));
-  }
-
-  protected guardarAsistencia(): void {
-    const clubId = this.clubActivoId();
-    const actividadId = this.selectedActivityId();
-    if (!clubId || !actividadId || !this.puedeEditarAsistencia()) {
-      return;
-    }
-    const payload = this.asistencia().map((item) => ({ socioId: item.socioId, estado: item.estado }));
-    this.asistenciaService.guardar(clubId, actividadId, this.selectedAttendanceDate(), payload).subscribe({
-      next: (asistencia) => {
-        this.asistencia.set(asistencia);
-        this.cargarDashboard();
-      },
-      error: (error) => this.dataError.set(error.error?.message ?? 'No se pudo guardar la asistencia.'),
-    });
+    if (this.gruposStore.tomarAsistencia(actividad)) this.goTo('asistencias');
   }
 
   protected cerrarPanelClub(): void {
@@ -1263,16 +993,11 @@ export class App {
     this.cuotas.set([]);
     this.historialIntegral.set([]);
     this.cuotasCargadas.set(false);
-    this.asistencia.set([]);
     this.dashboard.set(null);
     this.socioSeleccionado.set(null);
     this.configModulos = [...(this.clubActual()?.modulos ?? MODULOS_LEGACY)];
     this.configParticipantes = this.clubActual()?.nombreParticipantes ?? 'SOCIOS';
-    this.nuevaActividad.tipo = this.tiposGrupo()[0]?.tipo ?? 'ACTIVIDAD';
-    this.nuevaActividad.asistenciaHabilitada = this.moduloActivo('ASISTENCIAS') && this.nuevaActividad.tipo !== 'CATEGORIA_DEPORTIVA';
-    this.actividadEditando.set(null);
     this.selectedActivityId.set(null);
-    this.grupoTipoFiltro.set('TODOS');
     if (!this.seccionDisponible(this.activeSection())) this.goTo('configuracion');
     if (this.tiposGrupo().length > 0) this.cargarActividades();
     if (this.currentUser()?.rol === 'PROFESOR') {
@@ -1341,9 +1066,6 @@ export class App {
         const actividadRuta = actividades.find((actividad) => actividad.id === this.actividadRutaId);
         if (actividadRuta || !this.selectedActivityId() && actividades.length > 0) {
           this.selectedActivityId.set(actividadRuta?.id ?? actividades.find(grupo => this.asistenciaDisponible(grupo))?.id ?? null);
-        }
-        if (this.activeSection() === 'asistencias') {
-          this.cargarAsistencia();
         }
       },
       error: () => this.dataError.set('No se pudieron cargar las actividades.'),
@@ -1473,10 +1195,6 @@ export class App {
     return datos.map((item) => Math.max(8, Math.round((item.valor / max) * 100)));
   }
 
-  protected fechaActualIso(): string {
-    return this.formatearFechaIso(new Date());
-  }
-
   private periodoActualIso(): string {
     const hoy = new Date();
     return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
@@ -1485,46 +1203,4 @@ export class App {
   protected fechaCumpleTexto(fecha: Date): string {
     return `${fecha.getDate()} de ${nombreMes(fecha)}`;
   }
-
-  private esFechaDeClase(dias: string, fechaIso: string): boolean {
-    const fecha = new Date(`${fechaIso}T12:00:00`);
-    const dia = fecha.getDay();
-    if (!dias?.trim()) return true;
-    const texto = dias.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const nombres = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
-    return texto.includes(nombres[dia]);
-  }
-
-  private proximaFechaParaDia(dia: string): string {
-    const nombres = ['Domingo', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado'];
-    const objetivo = nombres.findIndex((nombre) => nombre.toLowerCase() === dia.toLowerCase());
-    if (objetivo < 0) {
-      return this.fechaActualIso();
-    }
-
-    const fecha = new Date();
-    const diferencia = (objetivo - fecha.getDay() + 7) % 7;
-    fecha.setDate(fecha.getDate() + diferencia);
-    return this.formatearFechaIso(fecha);
-  }
-
-  private formatearDiaHorario(dia: string, hora: string): string {
-    return `${dia} ${hora} hs`;
-  }
-
-  private extraerDiaHorario(texto: string): { dia: string; hora: string } {
-    texto = texto ?? '';
-    const normalizado = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const dia = this.diasSemana.find((item) => normalizado.includes(item.toLowerCase())) ?? 'Martes';
-    const hora = texto.match(/(\d{1,2}:\d{2})/)?.[1] ?? '10:00';
-    return { dia, hora };
-  }
-
-  private formatearFechaIso(fecha: Date): string {
-    const year = fecha.getFullYear();
-    const month = String(fecha.getMonth() + 1).padStart(2, '0');
-    const day = String(fecha.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-
 }

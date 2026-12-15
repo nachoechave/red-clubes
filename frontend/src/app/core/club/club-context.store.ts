@@ -11,7 +11,9 @@ export type RecargaClub =
   | { tipo: 'todo'; socioSeleccionadoId?: number }
   | { tipo: 'grupos' }
   /** Cuotas, estado de cuenta, historial importado y totales del dashboard. */
-  | { tipo: 'cuotas' };
+  | { tipo: 'cuotas' }
+  /** Solo los indicadores del dashboard (por ejemplo, después de guardar asistencia). */
+  | { tipo: 'dashboard' };
 
 /**
  * Estado del club activo que comparten el shell (App) y las pantallas que se cargan por ruta.
@@ -57,6 +59,13 @@ export class ClubContextStore {
 
   moduloActivo(modulo: ModuloClub): boolean {
     return moduloHabilitado(this.clubActual(), modulo);
+  }
+
+  /** Superusuario o administrador del club activo. */
+  esAdministradorClubActual(): boolean {
+    const usuario = this.sesion.usuario();
+    const clubId = this.clubActivoId();
+    return usuario?.rol === 'SUPERUSUARIO' || usuario?.clubes.some((club) => club.clubId === clubId && club.rol === 'ADMINISTRADOR') === true;
   }
 
   /** Superusuario, o administrador u operador del club activo. */

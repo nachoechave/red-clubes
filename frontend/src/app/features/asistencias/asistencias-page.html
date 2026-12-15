@@ -1,0 +1,152 @@
+<div class="page-head row">
+  <div>
+    <h2>Asistencias</h2>
+    <p>Control de asistencia por grupo</p>
+  </div>
+  <label class="attendance-search"><input type="search" placeholder="Buscar socios, DNI o teléfono..." [(ngModel)]="busqueda" /></label>
+</div>
+
+<div class="attendance-layout">
+  <div class="attendance-main">
+    <div class="metric-grid attendance-metrics">
+      <article class="metric-card">
+        <span class="material-metric-icon groups" aria-hidden="true"><svg lucideUsers></svg></span>
+        <span>Inscritos</span>
+        <strong>{{ asistencia().length }}</strong>
+        <small>Total inscritos</small>
+      </article>
+      <article class="metric-card">
+        <span class="material-metric-icon check-circle" aria-hidden="true"><svg lucideUserRoundCheck></svg></span>
+        <span>Presentes</span>
+        <strong>{{ presentes() }}</strong>
+        <small>{{ porcentaje() }}% del total</small>
+      </article>
+      <article class="metric-card">
+        <span class="material-metric-icon person-off" aria-hidden="true"><svg lucideUserX></svg></span>
+        <span>Ausentes</span>
+        <strong>{{ ausentes() }}</strong>
+        <small>{{ justificadas() }} justificados</small>
+      </article>
+      <article class="metric-card">
+        <span class="material-metric-icon bar-chart" aria-hidden="true"><svg lucideCirclePercent></svg></span>
+        <span>Asistencia</span>
+        <strong>{{ porcentaje() }}%</strong>
+        <small>Porcentaje de asistencia</small>
+      </article>
+    </div>
+
+    <div class="attendance-filter-panel">
+      <label>
+        <span>Grupo</span>
+        <select [ngModel]="actividadId()" (ngModelChange)="cambiarActividad($event)" [disabled]="actividades().length === 0">
+          @for (actividad of actividadesDelDia(); track actividad.id) {
+            <option [ngValue]="actividad.id">{{ actividad.nombre }}</option>
+          } @empty {
+            <option [ngValue]="null">Sin grupos cargadas</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Fecha</span>
+        <input
+          type="date"
+          [ngModel]="fecha()"
+          [attr.min]="puedeOperarClubActual() ? null : hoy"
+          [attr.max]="puedeOperarClubActual() ? null : hoy"
+          (ngModelChange)="fecha.set($event)"
+        />
+      </label>
+      <label>
+        <span>Estado</span>
+        <select [(ngModel)]="estadoFiltro">
+          <option value="TODOS">Todos</option>
+          <option value="PRESENTE">Presentes</option>
+          <option value="AUSENTE">Ausentes</option>
+          <option value="JUSTIFICADO">Justificados</option>
+        </select>
+      </label>
+      <label>
+        <span>Buscar participante</span>
+        <input type="search" placeholder="Buscar socio..." [(ngModel)]="busqueda" />
+      </label>
+      <div class="attendance-form-actions">
+        <button class="secondary-action" type="button" [disabled]="!puedeEditar()" (click)="marcarTodosPresentes()">Marcar todos presentes</button>
+        <button class="primary-action compact" type="button" [disabled]="!puedeEditar()" (click)="guardar()">Guardar asistencia</button>
+      </div>
+    </div>
+    @if (aviso()) {
+      <p class="attendance-warning">{{ aviso() }}</p>
+    }
+    @if (mensaje()) {
+      <p class="success-message" role="status">{{ mensaje() }}</p>
+    }
+    @if (error()) {
+      <p class="form-error panel-error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="table-card attendance-table-card">
+      <table>
+        <thead>
+          <tr><th>Nombre</th><th>DNI</th><th>Teléfono</th><th>Estado</th><th>Observación</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+          @for (item of filtrada(); track item.socioId) {
+            <tr>
+              <td><span class="table-person"><span class="member-photo small">{{ item.socioNombre.charAt(0) }}</span>{{ item.socioNombre }}</span></td>
+              <td>{{ item.socioDni }}</td>
+              <td>{{ item.socioTelefono || '-' }}</td>
+              <td>
+                <div class="attendance-toggle" [class.absent]="item.estado === 'AUSENTE'">
+                  <button type="button" [disabled]="!puedeEditar()" [class.active]="item.estado === 'PRESENTE'" (click)="cambiarEstado(item, 'PRESENTE')">Presente</button>
+                  <button type="button" [disabled]="!puedeEditar()" [class.active]="item.estado === 'AUSENTE'" (click)="cambiarEstado(item, 'AUSENTE')">Ausente</button>
+                  <button type="button" [disabled]="!puedeEditar()" [class.active]="item.estado === 'JUSTIFICADO'" (click)="cambiarEstado(item, 'JUSTIFICADO')">Justificado</button>
+                </div>
+              </td>
+              <td class="muted-cell-inline">{{ item.estado === 'JUSTIFICADO' ? 'Ausencia justificada' : '-' }}</td>
+              <td class="actions">
+                <button type="button" [disabled]="!puedeEditar()" (click)="cambiarEstado(item, 'JUSTIFICADO')">Justificar</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="empty-cell">No hay {{ participantesLabel().toLowerCase() }} para los filtros seleccionados.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div class="pagination"><span>Mostrando {{ filtrada().length }} de {{ asistencia().length }} inscriptos</span></div>
+    </div>
+  </div>
+
+  <aside class="attendance-side">
+    <article class="panel">
+      <div class="panel-title">
+        <h3>Resumen de la clase</h3>
+      </div>
+      <dl class="preview-list">
+        <div><dt>Grupo</dt><dd>{{ actividad()?.nombre ?? 'Sin actividad' }}</dd></div>
+        <div><dt>Día y horario</dt><dd>{{ actividad()?.dias ?? '-' }}</dd></div>
+        <div><dt>Profesor/a</dt><dd>{{ actividad()?.profesor ?? '-' }}</dd></div>
+      </dl>
+      <div class="attendance-ring" [style.--attendance-value]="porcentaje()">
+        <strong>{{ porcentaje() }}%</strong>
+        <span>Asistencia</span>
+      </div>
+      <dl class="attendance-summary-list">
+        <div><dt>Presentes</dt><dd>{{ presentes() }}</dd></div>
+        <div><dt>Ausentes</dt><dd>{{ ausentes() }}</dd></div>
+      </dl>
+    </article>
+
+    <article class="panel">
+      <div class="panel-title">
+        <h3>Notas rápidas</h3>
+      </div>
+      <ul class="quick-notes">
+        <li>Revisar ausentes antes de guardar.</li>
+        <li>La asistencia queda registrada en la base para la fecha elegida.</li>
+        <li>Usá el filtro para encontrar {{ participantesLabel().toLowerCase() }} por DNI o teléfono.</li>
+      </ul>
+    </article>
+  </aside>
+</div>

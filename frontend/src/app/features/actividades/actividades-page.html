@@ -1,0 +1,199 @@
+<div class="page-head row">
+  <div>
+    <h2>{{ titulo() }}</h2>
+    <p>Gestiona los grupos de este club</p>
+  </div>
+</div>
+@if (error()) {
+  <p class="form-error panel-error">{{ error() }}</p>
+}
+@if (detalle()) {
+  <article class="activity-hero">
+    <div class="activity-hero-icon"><svg lucideDumbbell aria-hidden="true"></svg></div>
+    <div><p class="eyebrow">Detalle de grupo</p><h2>{{ detalle()!.nombre }}</h2><span>{{ detalle()!.clubNombre }} · {{ detalle()!.categoria }}</span></div>
+    <span class="badge" [class.inactive]="detalle()!.estado === 'INACTIVA'">{{ detalle()!.estado }}</span>
+    <dl>@if (detalle()!.profesor) { <div><dt>Responsable</dt><dd>{{ detalle()!.profesor }}</dd></div> } @if (detalle()!.dias) { <div><dt>Día y horario</dt><dd>{{ detalle()!.dias }}</dd></div> } <div><dt>Inscripciones / cupo</dt><dd>{{ detalle()!.inscriptos }} / {{ detalle()!.cupo ?? 'Sin límite' }}</dd></div></dl>
+  </article>
+}
+@if (esAdministradorClubActual() && !actividadEditando()) {
+    <form class="member-form activity-create-form" (ngSubmit)="crearActividad()">
+    <div class="form-grid">
+      <label><span>Tipo de grupo</span><select name="actividadTipo" [(ngModel)]="nuevaActividad.tipo" (ngModelChange)="nuevaActividad.asistenciaHabilitada = $event !== 'CATEGORIA_DEPORTIVA' && moduloActivo('ASISTENCIAS')">@for (tipo of tiposGrupo(); track tipo.tipo) { <option [value]="tipo.tipo">{{ tipo.nombre }}</option> }</select></label>
+      <label><span>Nombre</span><input name="actividadNombre" placeholder="Ej: Taller de memoria" [(ngModel)]="nuevaActividad.nombre" required /></label>
+      @if (moduloActivo('PROFESORES')) {
+      <label>
+        <span>Responsable (opcional)</span>
+        <select name="actividadProfesor" [(ngModel)]="nuevaActividad.profesorUsuarioId">
+          <option [ngValue]="null">Sin responsable</option>
+          @for (profesor of responsablesDelClubActual(); track profesor.id) {
+            <option [ngValue]="profesor.id">{{ profesor.nombre }} {{ profesor.apellido }}</option>
+          }
+        </select>
+      </label>
+      }
+      @if (nuevaActividad.tipo !== 'CATEGORIA_DEPORTIVA') {
+      <label>
+        <span>Día</span>
+        <select name="actividadDia" [(ngModel)]="nuevaActividadDia">
+          @for (dia of diasSemana; track dia) {
+            <option [value]="dia">{{ dia }}</option>
+          }
+        </select>
+      </label>
+      <label><span>Horario</span><input type="time" name="actividadHora" [(ngModel)]="nuevaActividadHora" required /></label>
+      <label>
+        <span>Categoría</span>
+        <select name="actividadCategoria" [(ngModel)]="nuevaActividad.categoria">
+          <option>Bienestar</option>
+          <option>Cultura</option>
+          <option>Manualidades</option>
+          <option>Grupo física</option>
+        </select>
+      </label>
+      <label>
+        <span>Icono</span>
+        <select name="actividadIcono" [(ngModel)]="nuevaActividad.icono">
+          <option value="check">General</option>
+          <option value="person">Bienestar</option>
+          <option value="note">Música</option>
+          <option value="palette">Arte</option>
+          <option value="mask">Teatro</option>
+        </select>
+      </label>
+      <label><span>Cupo</span><input type="number" min="1" name="actividadCupo" [(ngModel)]="nuevaActividad.cupo" /></label>
+      } @else {
+        <label><span>Disciplina</span><input name="actividadDisciplina" [(ngModel)]="nuevaActividad.disciplina" /></label>
+        <label><span>Año / categoría</span><input name="actividadAnio" [(ngModel)]="nuevaActividad.anioCategoria" /></label>
+      }
+      @if (moduloActivo('ASISTENCIAS')) {
+        <label class="checkbox-line form-check"><input type="checkbox" name="actividadAsistencia" [(ngModel)]="nuevaActividad.asistenciaHabilitada" /><span>Asistencia habilitada</span></label>
+      }
+    </div>
+    <div class="form-actions">
+      <span class="help-text">
+        El grupo queda asociado a {{ nombreClubActivo() }}. El responsable es opcional.
+      </span>
+      <button class="primary-action compact" type="submit">Crear grupo</button>
+    </div>
+  </form>
+}
+@if (actividadEditando()) {
+  <form class="member-form activity-create-form" (ngSubmit)="guardarActividadEditada()">
+    <div class="form-grid">
+      <label><span>Tipo de grupo</span><select name="editarActividadTipo" [(ngModel)]="actividadForm.tipo" (ngModelChange)="actividadForm.asistenciaHabilitada = $event !== 'CATEGORIA_DEPORTIVA' && moduloActivo('ASISTENCIAS')">@for (tipo of tiposGrupo(); track tipo.tipo) { <option [value]="tipo.tipo">{{ tipo.nombre }}</option> }</select></label>
+      <label><span>Nombre</span><input name="editarActividadNombre" [(ngModel)]="actividadForm.nombre" required /></label>
+      @if (moduloActivo('PROFESORES')) {
+      <label>
+        <span>Responsable (opcional)</span>
+        <select name="editarActividadProfesor" [(ngModel)]="actividadForm.profesorUsuarioId">
+          <option [ngValue]="null">Sin responsable</option>
+          @for (profesor of responsablesDelClubActual(); track profesor.id) {
+            <option [ngValue]="profesor.id">{{ profesor.nombre }} {{ profesor.apellido }}</option>
+          }
+        </select>
+      </label>
+      }
+      @if (actividadForm.tipo !== 'CATEGORIA_DEPORTIVA') {
+      <label>
+        <span>Día</span>
+        <select name="editarActividadDia" [(ngModel)]="actividadFormDia">
+          @for (dia of diasSemana; track dia) {
+            <option [value]="dia">{{ dia }}</option>
+          }
+        </select>
+      </label>
+      <label><span>Horario</span><input type="time" name="editarActividadHora" [(ngModel)]="actividadFormHora" required /></label>
+      <label>
+        <span>Categoría</span>
+        <select name="editarActividadCategoria" [(ngModel)]="actividadForm.categoria">
+          <option>Bienestar</option>
+          <option>Cultura</option>
+          <option>Manualidades</option>
+          <option>Grupo física</option>
+        </select>
+      </label>
+      <label>
+        <span>Icono</span>
+        <select name="editarActividadIcono" [(ngModel)]="actividadForm.icono">
+          <option value="check">General</option>
+          <option value="person">Bienestar</option>
+          <option value="note">Música</option>
+          <option value="palette">Arte</option>
+          <option value="mask">Teatro</option>
+        </select>
+      </label>
+      <label><span>Cupo</span><input type="number" min="1" name="editarActividadCupo" [(ngModel)]="actividadForm.cupo" /></label>
+      } @else {
+        <label><span>Disciplina</span><input name="editarActividadDisciplina" [(ngModel)]="actividadForm.disciplina" /></label>
+        <label><span>Año / categoría</span><input name="editarActividadAnio" [(ngModel)]="actividadForm.anioCategoria" /></label>
+      }
+      @if (moduloActivo('ASISTENCIAS')) {
+        <label class="checkbox-line form-check"><input type="checkbox" name="editarActividadAsistencia" [(ngModel)]="actividadForm.asistenciaHabilitada" /><span>Asistencia habilitada</span></label>
+      }
+      <label>
+        <span>Estado</span>
+        <select name="editarActividadEstado" [(ngModel)]="actividadForm.estado">
+          <option value="ACTIVA">Activa</option>
+          <option value="INACTIVA">Inactiva</option>
+        </select>
+      </label>
+    </div>
+    <div class="form-actions">
+      <span class="help-text">Editando {{ actividadEditando()!.nombre }}.</span>
+
+      <button class="secondary-action" type="button" (click)="cancelarEdicionActividad()">
+      Cancelar
+      </button>
+
+      <button class="primary-action compact" type="submit">
+      Guardar cambios
+      </button>
+    </div>
+  </form>
+}
+<label class="list-filter"><span>Tipo de grupo</span><select [ngModel]="grupoTipoFiltro()" (ngModelChange)="grupoTipoFiltro.set($event)"><option value="TODOS">Todos</option>@for (tipo of tiposGrupo(); track tipo.tipo) { <option [value]="tipo.tipo">{{ tipo.nombre }}</option> }</select></label>
+<div class="activity-list">
+  @for (actividad of gruposVisibles(); track actividad.id) {
+    <article class="activity-card">
+      <div class="activity-icon" [attr.data-icon]="actividad.icono" aria-hidden="true">
+        @switch (actividad.icono) {
+          @case ('person') {
+            <svg lucideHeartPulse></svg>
+          }
+          @case ('note') {
+            <svg lucideMusic></svg>
+          }
+          @case ('palette') {
+            <svg lucidePalette></svg>
+          }
+          @case ('mask') {
+            <svg lucideTheater></svg>
+          }
+          @default {
+            <svg lucideDumbbell></svg>
+          }
+        }
+      </div>
+      <div class="activity-info">
+        <h3>{{ actividad.nombre }}</h3>
+        <p><strong>Club:</strong> {{ actividad.clubNombre }}</p>
+        @if (actividad.profesor) { <p><strong>Responsable:</strong> {{ actividad.profesor }}</p> }
+        @if (actividad.dias) { <p><strong>Días:</strong> {{ actividad.dias }}</p> } @if (actividad.disciplina) { <p>{{ actividad.disciplina }} · {{ actividad.anioCategoria }}</p> }
+      </div>
+      <div class="activity-capacity">
+        <span><strong>{{ actividad.inscriptos }} / {{ actividad.cupo ?? 'Sin límite' }}</strong> inscriptos</span>
+        <span class="capacity-track"><i [style.width.%]="(actividad.cupo ?? 0) > 0 ? (actividad.inscriptos / (actividad.cupo ?? 1)) * 100 : 0"></i></span>
+      </div>
+      <div class="card-actions inline">
+        @if (puedeOperarClubActual()) {
+          <button type="button" (click)="verParticipantes(actividad)">Ver {{ participantesLabel() }}</button>
+        }
+        <button type="button" (click)="verDetalle(actividad)">Ver detalle</button>
+        @if (esAdministradorClubActual()) {
+          <button type="button" (click)="editarActividad(actividad)">Editar</button>
+        }
+        @if (asistenciaDisponible(actividad)) { <button class="primary-action compact" type="button" (click)="tomarAsistencia(actividad)">Tomar asistencia</button> }
+      </div>
+    </article>
+  }
+</div>
