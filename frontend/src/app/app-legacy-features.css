@@ -900,22 +900,18 @@ dd {
   .settings-grid,
   .admin-dashboard-grid,
   .dashboard-bottom-grid,
-  .socios-layout,
   .attendance-layout {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .socios-layout,
   .attendance-layout {
     grid-template-columns: 1fr;
   }
 
-  .member-preview,
   .attendance-side {
     position: static;
   }
 
-  .socios-filter-panel,
   .attendance-filter-panel,
   .attendance-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1002,8 +998,6 @@ dd {
   .settings-grid,
   .admin-dashboard-grid,
   .dashboard-bottom-grid,
-  .socios-metrics,
-  .socios-filter-panel,
   .attendance-metrics,
   .attendance-filter-panel,
   .birthday-grid {

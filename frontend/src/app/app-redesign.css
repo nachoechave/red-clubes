@@ -621,8 +621,7 @@ textarea:focus {
 .table-card,
 .member-form,
 .club-card,
-.activity-card,
-.member-preview {
+.activity-card {
   border: 1px solid var(--color-border);
   border-radius: 14px;
   background: var(--color-surface);
@@ -644,7 +643,6 @@ textarea:focus {
 
 /* Consistent summaries across dashboard, members and collections. */
 .civic-kpis,
-.socios-metrics,
 .finance-kpis {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   gap: 14px;
@@ -1171,7 +1169,6 @@ tbody tr:hover {
 }
 
 .filters,
-.socios-filter-panel,
 .attendance-filter-panel {
   gap: 12px;
   margin-bottom: 18px;
@@ -1180,14 +1177,6 @@ tbody tr:hover {
   border-radius: 14px;
   background: #fff;
   box-shadow: var(--shadow-sm);
-}
-
-.socios-filter-panel {
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-}
-
-.member-preview {
-  top: 92px;
 }
 
 .activity-hero {
@@ -1532,10 +1521,8 @@ tbody tr:hover {
   }
 
   .civic-kpis,
-  .socios-metrics,
   .finance-kpis,
-  .management-grid,
-  .socios-filter-panel {
+  .management-grid {
     grid-template-columns: 1fr;
   }
 
@@ -1595,10 +1582,8 @@ tbody tr:hover {
   }
 }
 
-
 /* Dashboard icon polish */
-.civic-kpi .metric-icon,
-.socios-metrics .metric-icon {
+.civic-kpi .metric-icon {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -1612,8 +1597,7 @@ tbody tr:hover {
   height: 46px;
 }
 
-.civic-kpi .metric-icon svg,
-.socios-metrics .metric-icon svg {
+.civic-kpi .metric-icon svg {
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -1626,37 +1610,12 @@ tbody tr:hover {
   height: 23px;
 }
 
-.socios-metrics .metric-icon {
-  width: 48px;
-  height: 48px;
-  background: var(--color-primary-soft);
-  color: var(--color-primary-dark);
-}
-
-.socios-metrics .metric-icon.warn {
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-}
-
-.socios-metrics .metric-icon.add {
-  background: var(--color-info-soft);
-  color: var(--color-info);
-}
-
-.socios-metrics .metric-icon svg {
-  width: 24px;
-  height: 24px;
-}
-
-
 /* Visual consistency: summary cards, attendance and reports (Nov 2026). */
-.civic-kpis,
-.socios-metrics {
+.civic-kpis {
   align-items: stretch;
 }
 
-.civic-kpis .metric-card.metric-summary,
-.socios-metrics .metric-card.metric-summary {
+.civic-kpis .metric-card.metric-summary {
   grid-template-columns: minmax(0, 1fr) 48px;
   grid-template-rows: auto auto auto;
   align-content: space-between;
@@ -1664,30 +1623,26 @@ tbody tr:hover {
   min-height: 168px;
 }
 
-.civic-kpis .metric-summary .metric-icon,
-.socios-metrics .metric-summary .metric-icon {
+.civic-kpis .metric-summary .metric-icon {
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
   align-self: start;
 }
 
-.civic-kpis .metric-summary .kpi-label,
-.socios-metrics .metric-summary .kpi-label {
+.civic-kpis .metric-summary .kpi-label {
   grid-column: 1;
   grid-row: 1;
   align-self: center;
 }
 
-.civic-kpis .metric-summary > strong,
-.socios-metrics .metric-summary > strong {
+.civic-kpis .metric-summary > strong {
   grid-column: 1 / -1;
   grid-row: 2;
   align-self: end;
 }
 
-.civic-kpis .metric-summary > small,
-.socios-metrics .metric-summary > small {
+.civic-kpis .metric-summary > small {
   grid-column: 1 / -1;
   grid-row: 3;
 }
@@ -1807,44 +1762,37 @@ tbody tr:hover {
 
 @media (max-width: 760px) {
   /* En celular, dos indicadores por fila: se ven 4 sin hacer scroll. */
-  .civic-kpis,
-  .socios-metrics {
+  .civic-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 
-  .civic-kpis .metric-card.metric-summary,
-  .socios-metrics .metric-card.metric-summary {
+  .civic-kpis .metric-card.metric-summary {
     min-height: 0;
     grid-template-columns: minmax(0, 1fr) 32px;
     row-gap: 8px;
     padding: 14px;
   }
 
-  .civic-kpis .metric-summary .metric-icon,
-  .socios-metrics .metric-summary .metric-icon {
+  .civic-kpis .metric-summary .metric-icon {
     width: 32px;
     height: 32px;
   }
 
-  .civic-kpis .metric-summary .metric-icon svg,
-  .socios-metrics .metric-summary .metric-icon svg {
+  .civic-kpis .metric-summary .metric-icon svg {
     width: 18px;
     height: 18px;
   }
 
-  .civic-kpis .metric-summary .kpi-label,
-  .socios-metrics .metric-summary .kpi-label {
+  .civic-kpis .metric-summary .kpi-label {
     font-size: 12px;
   }
 
-  .civic-kpis .metric-summary > strong,
-  .socios-metrics .metric-summary > strong {
+  .civic-kpis .metric-summary > strong {
     font-size: 28px;
   }
 
-  .civic-kpis .metric-summary > small,
-  .socios-metrics .metric-summary > small {
+  .civic-kpis .metric-summary > small {
     font-size: 11px;
   }
 
@@ -1866,7 +1814,6 @@ tbody tr:hover {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-
 
 /* Navegación inferior en celular */
 .bottom-nav {

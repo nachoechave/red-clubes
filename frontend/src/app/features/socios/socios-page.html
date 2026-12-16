@@ -1,188 +1,232 @@
-<div class="page-head row">
+<header class="soc-encabezado">
   <div>
-    <h2>{{ participantesLabel() }}</h2>
-    <p>Administración y seguimiento de {{ participantesLabel().toLowerCase() }} de {{ nombreClubActivo() }}.</p>
+    <h2 class="soc-titulo">{{ participantesLabel() }}</h2>
+    <p class="soc-resumen">
+      <strong>{{ conteo().activos }}</strong> activos · <strong>{{ conteo().inactivos }}</strong> inactivos
+      @if (moduloActivo('CUOTAS') && conteo().conDeuda > 0) {
+        · <strong class="soc-rojo">{{ conteo().conDeuda }}</strong> con deuda
+      }
+    </p>
   </div>
-  <button class="primary-action compact" type="button" (click)="nuevoParticipante()">+ Nuevo participante</button>
-</div>
+  <div class="soc-acciones">
+    @if (puedeOperarClubActual()) {
+      <button class="soc-boton" type="button" (click)="abrirImportacion()">Importar CSV</button>
+    }
+    <button class="soc-boton soc-boton-primario" type="button" (click)="nuevoParticipante()">+ Nuevo {{ participanteLabel() }}</button>
+  </div>
+</header>
+
 @if (mensajeError() && !socioEditando()) {
   <p class="form-error panel-error" role="alert">{{ mensajeError() }}</p>
 }
-<div class="socios-layout">
-  <div class="socios-main">
-    <div class="metric-grid socios-metrics">
-      <article class="metric-card metric-summary">
-        <span class="metric-icon members"><svg lucideUsers aria-hidden="true"></svg></span>
-        <span class="kpi-label">{{ participantesLabel() }} activos</span>
-        <strong>{{ dashboard()?.sociosActivos ?? socios().length }}</strong>
-        <small>{{ socios().length }} {{ participantesLabel().toLowerCase() }} totales</small>
-      </article>
-      @if (moduloActivo('CUOTAS')) {
-      <article class="metric-card metric-summary">
-        <span class="metric-icon warn"><svg lucideTriangleAlert aria-hidden="true"></svg></span>
-        <span class="kpi-label">Con deuda</span>
-        <strong>{{ sociosMorosos() }}</strong>
-        <small>Con cuotas pendientes</small>
-      </article>
-      }
-      <article class="metric-card metric-summary">
-        <span class="metric-icon add"><svg lucideUserPlus aria-hidden="true"></svg></span>
-        <span class="kpi-label">Altas recientes</span>
-        <strong>{{ sociosRecientes().length }}</strong>
-        <small>Últimos registros</small>
-      </article>
-    </div>
 
-    <div class="socios-filter-panel">
-      <label>
-        <span>Búsqueda general</span>
-        <input type="search" placeholder="Nombre, DNI o teléfono" [(ngModel)]="busqueda" />
-      </label>
-      <label>
-        <span>Buscar por apellido</span>
-        <input type="search" placeholder="Ej. Gonzalez" [(ngModel)]="apellidoFiltro" />
-      </label>
-      <label>
-        <span>Estado</span>
-        <select [(ngModel)]="estadoFiltro">
-          <option value="TODOS">Todos</option>
-          <option value="ACTIVO">Activos</option>
-          <option value="INACTIVO">Inactivos</option>
-        </select>
-      </label>
-      <label>
-        <span>Grupo</span>
-        <select [(ngModel)]="actividadFiltro">
-          <option value="TODAS">Todas</option>
-          @for (actividad of nombresDeGrupo(); track actividad) {
-            <option [value]="actividad">{{ actividad }}</option>
-          }
-        </select>
-      </label>
-      <label>
-        <span>Edad</span>
-        <select [(ngModel)]="edadFiltro">
-          <option value="TODOS">Todos</option>
-          <option value="MENORES">Menores de 18</option><option value="18_59">18 a 59</option><option value="60_69">60 a 69</option>
-          <option value="70_79">70 a 79</option>
-          <option value="80_MAS">80 o más</option>
-        </select>
-      </label>
-    </div>
-
-    <div class="table-card socios-table">
-      <div class="table-toolbar">
-        <strong>{{ filtrados().length }} {{ participantesLabel().toLowerCase() }} encontrados</strong>
-      </div>
-      <table>
-        <thead>
-          <tr><th>Nombre</th><th>DNI</th><th>Edad</th><th>Teléfono</th><th>Estado</th>@if (moduloActivo('CUOTAS')) { <th>Cuota</th> }<th>Grupos</th><th>Acciones</th></tr>
-        </thead>
-        <tbody>
-          @for (socio of filtrados(); track socio.id) {
-            <tr class="selectable-row" [class.selected]="preview()!.id === socio.id" (click)="seleccionar(socio)">
-              <td><span class="table-person"><span class="member-photo small">{{ iniciales(socio) }}</span>{{ socio.nombre }} {{ socio.apellido }}</span></td>
-              <td>{{ socio.dni ?? 'Sin DNI' }}</td>
-              <td>{{ edadTexto(socio) }}</td>
-              <td>{{ socio.telefono }}</td>
-              <td><span class="badge" [class.inactive]="socio.estado === 'INACTIVO'">{{ socio.estado === 'ACTIVO' ? 'Activo' : 'Inactivo' }}</span></td>
-              @if (moduloActivo('CUOTAS')) {
-<td>
-                <span class="badge" [class.pending]="cuotaResumen(socio).estado === 'Moroso'">
-                  {{ cuotaResumen(socio).estado === 'Moroso' ? formatearImporte(cuotaResumen(socio).importe) : cuotaResumen(socio).estado }}
-                </span>
-              </td>
-              }
-              <td>{{ grupos(socio).length }}</td>
-              <td class="actions">
-                <button type="button" (click)="seleccionar(socio); $event.stopPropagation()">Ver</button>
-                <button type="button" (click)="editar(socio); $event.stopPropagation()">Editar</button>
-                <button class="danger" type="button" (click)="alternarEstado(socio); $event.stopPropagation()">
-                  {{ socio.estado === 'ACTIVO' ? 'Baja' : 'Activar' }}
-                </button>
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td [attr.colspan]="moduloActivo('CUOTAS') ? 8 : 7" class="empty-cell">No hay {{ participantesLabel().toLowerCase() }} para los filtros seleccionados.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-      <div class="pagination"><span>Mostrando {{ filtrados().length }} de {{ socios().length }} {{ participantesLabel().toLowerCase() }}</span></div>
-    </div>
+<div class="soc-filtros">
+  <label class="soc-busqueda">
+    <span class="soc-oculto">Buscar {{ participantesLabel().toLowerCase() }}</span>
+    <input type="search" placeholder="Nombre, apellido, DNI o teléfono" [(ngModel)]="busqueda" />
+  </label>
+  <div class="soc-chips" role="group" aria-label="Mostrar">
+    <button type="button" class="soc-chip" [attr.aria-pressed]="vista() === 'TODOS'" (click)="elegirVista('TODOS')">Todos</button>
+    <button type="button" class="soc-chip" [attr.aria-pressed]="vista() === 'ACTIVOS'" (click)="elegirVista('ACTIVOS')">Activos</button>
+    <button type="button" class="soc-chip" [attr.aria-pressed]="vista() === 'INACTIVOS'" (click)="elegirVista('INACTIVOS')">Inactivos</button>
+    @if (moduloActivo('CUOTAS')) {
+      <button type="button" class="soc-chip" [attr.aria-pressed]="vista() === 'DEUDA'" (click)="elegirVista('DEUDA')">
+        Con deuda <span class="soc-chip-numero soc-rojo">{{ conteo().conDeuda }}</span>
+      </button>
+    }
+    @if (conteo().sinGrupo !== null) {
+      <button type="button" class="soc-chip" [attr.aria-pressed]="vista() === 'SIN_GRUPO'" (click)="elegirVista('SIN_GRUPO')">
+        Sin grupo <span class="soc-chip-numero">{{ conteo().sinGrupo }}</span>
+      </button>
+    }
+    <label class="soc-chip soc-chip-select">
+      <span class="soc-oculto">Grupo</span>
+      <select [(ngModel)]="actividadFiltro">
+        <option value="TODAS">Grupo: todos</option>
+        @for (actividad of nombresDeGrupo(); track actividad) {
+          <option [value]="actividad">{{ actividad }}</option>
+        }
+      </select>
+    </label>
+    <label class="soc-chip soc-chip-select">
+      <span class="soc-oculto">Edad</span>
+      <select [(ngModel)]="edadFiltro">
+        <option value="TODOS">Edad: todas</option>
+        <option value="MENORES">Menores de 18</option>
+        <option value="18_59">18 a 59</option>
+        <option value="60_69">60 a 69</option>
+        <option value="70_79">70 a 79</option>
+        <option value="80_MAS">80 o más</option>
+      </select>
+    </label>
   </div>
+</div>
 
-  <aside class="member-preview">
-    @if (preview()) {
-      <div class="preview-head">
-        <span class="member-photo large">{{ iniciales(preview()!) }}</span>
-        <h3>{{ preview()!.nombre }} {{ preview()!.apellido }}</h3>
-        <span class="badge" [class.inactive]="preview()!.estado === 'INACTIVO'">{{ preview()!.estado === 'ACTIVO' ? 'Activo' : 'Inactivo' }}</span>
-        <small>Participante desde {{ altaTexto(preview()!) }}</small>
-        <small>N.º de participante: {{ numero(preview()!) }}</small>
-      </div>
-
-      <div class="preview-section">
-        <h3>Información personal</h3>
-        <dl class="preview-list">
-          <div><dt>DNI</dt><dd>{{ preview()!.dni ?? 'Sin DNI' }}</dd></div>
-          <div><dt>Fecha de nacimiento</dt><dd>{{ nacimientoTexto(preview()!) }}</dd></div>
-          <div><dt>Teléfono</dt><dd>{{ preview()!.telefono || 'Sin teléfono' }}</dd></div>
-          <div><dt>Email</dt><dd>{{ preview()!.email || 'Sin email' }}</dd></div>
-          <div><dt>Dirección</dt><dd>{{ preview()!.direccion || 'Sin dirección' }}</dd></div>
-        </dl>
-      </div>
-
-      <div class="preview-section">
-        <h3>Contacto de emergencia</h3>
-        <dl class="preview-list">
-          <div><dt>Nombre</dt><dd>{{ preview()!.emergenciaNombre || '-' }}</dd></div>
-          <div><dt>Teléfono</dt><dd>{{ preview()!.emergenciaTelefono || '-' }}</dd></div>
-          <div><dt>Vínculo</dt><dd>{{ preview()!.emergenciaRelacion || '-' }}</dd></div>
-        </dl>
-      </div>
-
-      <div class="preview-section">
-        <h3>Grupos con inscripción</h3>
-        <div class="preview-activities">
-          @for (actividad of grupos(preview()!); track actividad.nombre) {
-            <div>
-              <span class="mini-thumb activity"></span>
-              <p><strong>{{ actividad.nombre }}</strong><small>{{ actividad.dias }}</small></p>
-            </div>
+<div class="soc-cuerpo">
+  <section class="soc-tarjeta soc-listado" aria-labelledby="soc-tabla-titulo">
+    <h3 id="soc-tabla-titulo" class="soc-oculto">Listado de {{ participantesLabel().toLowerCase() }}</h3>
+    <table class="soc-tabla">
+      <thead>
+        <tr>
+          <th scope="col">{{ participanteTitulo() }}</th>
+          <th scope="col" class="soc-col-grupos">Grupos</th>
+          @if (moduloActivo('CUOTAS')) {
+            <th scope="col" class="soc-col-saldo">Saldo</th>
           }
-          @empty {
-            <p class="empty-inline">Sin grupos inscriptas.</p>
+          <th scope="col">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (socio of visibles(); track socio.id) {
+          <tr [class.soc-elegido]="preview()?.id === socio.id" (click)="seleccionar(socio)">
+            <th scope="row">
+              <button type="button" class="soc-quien" [attr.aria-current]="preview()?.id === socio.id ? 'true' : null"
+                (click)="seleccionar(socio); $event.stopPropagation()">
+                <span class="soc-avatar" [attr.data-tono]="socio.id % 4">{{ iniciales(socio) }}</span>
+                <span class="soc-quien-texto">
+                  <span class="soc-nombre">{{ socio.nombre }} {{ socio.apellido }}</span>
+                  <small>{{ datosCortos(socio) }}</small>
+                </span>
+              </button>
+            </th>
+            <td class="soc-col-grupos">
+              @if (grupos(socio).length) {
+                {{ nombresDeGrupos(socio) }}
+              } @else {
+                <span class="soc-suave">Sin grupo</span>
+              }
+            </td>
+            @if (moduloActivo('CUOTAS')) {
+              <td class="soc-col-saldo" [attr.data-tono]="socio.estado === 'ACTIVO' ? cuenta(socio).tono : null">
+                @if (cuenta(socio).tono !== 'cargando') {
+                  {{ formatearImporte(cuenta(socio).saldo) }}
+                }
+              </td>
+            }
+            <td>
+              @if (socio.estado === 'INACTIVO') {
+                <span class="soc-etiqueta" data-tono="inactivo">Inactivo</span>
+              } @else if (moduloActivo('CUOTAS')) {
+                <span class="soc-etiqueta" [attr.data-tono]="cuenta(socio).tono">{{ cuenta(socio).etiqueta }}</span>
+              } @else {
+                <span class="soc-etiqueta" data-tono="ok">Activo</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td [attr.colspan]="moduloActivo('CUOTAS') ? 4 : 3" class="soc-vacio">
+              No hay {{ participantesLabel().toLowerCase() }} para los filtros elegidos.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <div class="soc-pie">
+      <span>
+        @if (rango().total > 0) {
+          Mostrando {{ rango().desde }}–{{ rango().hasta }} de {{ rango().total }}
+        } @else {
+          Ningún resultado
+        }
+        @if (rango().total !== socios().length) {
+          <span class="soc-suave">({{ socios().length }} en total)</span>
+        }
+      </span>
+      @if (paginas() > 1) {
+        <span class="soc-paginas">
+          <button type="button" class="soc-boton soc-boton-chico" [disabled]="paginaActual() === 1" (click)="irAPagina(paginaActual() - 1)">Anterior</button>
+          <span class="soc-suave">Página {{ paginaActual() }} de {{ paginas() }}</span>
+          <button type="button" class="soc-boton soc-boton-chico" [disabled]="paginaActual() === paginas()" (click)="irAPagina(paginaActual() + 1)">Siguiente</button>
+        </span>
+      }
+    </div>
+  </section>
+
+  <aside id="socios-ficha" class="soc-tarjeta soc-ficha" [attr.aria-label]="'Ficha del ' + participanteLabel()">
+    @if (preview(); as socio) {
+      <div class="soc-ficha-cabeza">
+        <span class="soc-avatar soc-avatar-grande" [attr.data-tono]="socio.id % 4">{{ iniciales(socio) }}</span>
+        <div>
+          <h3 class="soc-ficha-nombre">{{ socio.nombre }} {{ socio.apellido }}</h3>
+          <p class="soc-suave">N.º {{ numero(socio) }} · desde {{ altaTexto(socio) }}</p>
+        </div>
+        @if (socio.estado === 'INACTIVO') {
+          <span class="soc-etiqueta" data-tono="inactivo">Inactivo</span>
+        }
+      </div>
+
+      @if (moduloActivo('CUOTAS') && cuenta(socio).adeudadas.length > 0) {
+        <div class="soc-deuda" [attr.data-tono]="cuenta(socio).tono">
+          <div>
+            <p class="soc-deuda-texto">{{ detalleDeuda(cuenta(socio)) }}</p>
+            <p class="soc-deuda-importe">{{ formatearImporte(cuenta(socio).saldo) }}</p>
+          </div>
+          <button type="button" class="soc-boton soc-boton-deuda" (click)="registrarPago(socio)">Registrar pago</button>
+        </div>
+      } @else if (moduloActivo('CUOTAS') && cuenta(socio).tono === 'ok') {
+        <p class="soc-al-dia">Tiene las cuotas al día.</p>
+      }
+
+      <dl class="soc-datos">
+        <dt>DNI</dt><dd>{{ socio.dni ? dniConPuntos(socio.dni) : 'Sin DNI' }}</dd>
+        <dt>Nacimiento</dt><dd>{{ nacimientoTexto(socio) }}</dd>
+        <dt>Teléfono</dt><dd>{{ socio.telefono || 'Sin teléfono' }}</dd>
+        <dt>Email</dt><dd class="soc-cortar">{{ socio.email || 'Sin email' }}</dd>
+        <dt>Dirección</dt><dd>{{ socio.direccion || 'Sin dirección' }}</dd>
+        <dt>Emergencia</dt>
+        <dd>
+          @if (socio.emergenciaNombre) {
+            {{ socio.emergenciaNombre }}@if (socio.emergenciaRelacion) { ({{ socio.emergenciaRelacion }})}@if (socio.emergenciaTelefono) { · {{ socio.emergenciaTelefono }}}
+          } @else {
+            Sin contacto cargado
+          }
+        </dd>
+      </dl>
+
+      <section aria-labelledby="soc-grupos-titulo">
+        <div class="soc-grupos-cabeza">
+          <h4 id="soc-grupos-titulo">Grupos</h4>
+          @if (!editandoGrupos()) {
+            <button type="button" class="soc-link" (click)="cambiarGrupos(socio)">Cambiar grupos</button>
           }
         </div>
-      </div>
+        @if (!editandoGrupos()) {
+          <div class="soc-pastillas">
+            @for (actividad of grupos(socio); track actividad.nombre) {
+              <span class="soc-pastilla">{{ actividad.nombre }}@if (actividad.dias) { · {{ actividad.dias }}}</span>
+            } @empty {
+              <span class="soc-suave">Todavía no está en ningún grupo.</span>
+            }
+          </div>
+        } @else {
+          <fieldset class="soc-elegir-grupos">
+            <legend class="soc-oculto">Grupos de {{ socio.nombre }} {{ socio.apellido }}</legend>
+            @for (actividad of actividades(); track actividad.id) {
+              <label class="soc-opcion">
+                <input type="checkbox" [checked]="grupoMarcado(actividad.id)"
+                  (change)="marcarGrupo(actividad.id, $any($event.target).checked)" />
+                <span><strong>{{ actividad.nombre }}</strong><small>{{ actividad.dias }}</small></span>
+              </label>
+            } @empty {
+              <p class="soc-suave">Primero creá un grupo o taller.</p>
+            }
+          </fieldset>
+          <div class="soc-fila-botones">
+            <button type="button" class="soc-boton" (click)="cancelarGrupos(socio)">Cancelar</button>
+            <button type="button" class="soc-boton soc-boton-primario" (click)="guardarGrupos(socio)">Guardar grupos</button>
+          </div>
+        }
+      </section>
 
-      <div class="preview-section">
-        <h3>Matricular en grupos</h3>
-        <div class="enrollment-list">
-          @for (actividad of actividades(); track actividad.id) {
-            <label class="enrollment-option">
-              <input
-                type="checkbox"
-                [checked]="grupoMarcado(actividad.id)"
-                (change)="marcarGrupo(actividad.id, $any($event.target).checked)"
-              />
-              <span>
-                <strong>{{ actividad.nombre }}</strong>
-                <small>{{ actividad.dias }}</small>
-              </span>
-            </label>
-          } @empty {
-            <p class="empty-inline">Primero crea un grupo o taller.</p>
-          }
-        </div>
-        <button class="primary-action compact preview-edit" type="button" (click)="guardarGrupos(preview()!)">Guardar grupos</button>
+      <div class="soc-fila-botones">
+        <button type="button" class="soc-boton soc-crece" (click)="editar(socio)">Editar datos</button>
+        <button type="button" class="soc-boton" [class.soc-boton-peligro]="socio.estado === 'ACTIVO'" (click)="alternarEstado(socio)">
+          {{ socio.estado === 'ACTIVO' ? 'Dar de baja' : 'Reactivar' }}
+        </button>
       </div>
-
-      <button class="secondary-action preview-edit" type="button" (click)="editar(preview()!)">Editar participante</button>
     } @else {
-      <p class="empty-inline">Seleccioná un participante para ver el detalle.</p>
+      <p class="soc-suave">Elegí a alguien de la lista para ver su ficha.</p>
     }
   </aside>
 </div>
@@ -223,7 +267,8 @@
   </div>
 }
 @if (puedeOperarClubActual()) {
-  <details class="panel" aria-label="Herramientas de importación CSV">
+  <details id="socios-importacion" class="panel soc-importacion" aria-label="Herramientas de importación CSV"
+    [open]="mostrarImportacion()" (toggle)="mostrarImportacion.set($any($event.target).open)">
     <summary style="cursor: pointer; font-weight: 700; padding: 10px 0;">Importaciones CSV · socios y cuotas históricas</summary>
     <p class="help-text">Herramienta de administración. Desplegá esta sección únicamente cuando necesites importar registros.</p>
 

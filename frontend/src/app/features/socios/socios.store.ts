@@ -16,7 +16,6 @@ export class SociosStore {
   private readonly actividadService = inject(ActividadService);
 
   readonly busqueda = signal('');
-  readonly apellidoFiltro = signal('');
   readonly estadoFiltro = signal('TODOS');
   readonly actividadFiltro = signal('TODAS');
   readonly edadFiltro = signal('TODOS');
@@ -26,7 +25,6 @@ export class SociosStore {
 
   readonly filtrados = computed(() => {
     const busqueda = this.busqueda().trim().toLowerCase();
-    const apellido = this.apellidoFiltro().trim().toLowerCase();
     const estado = this.estadoFiltro();
     const actividad = this.actividadFiltro();
     const edad = this.edadFiltro();
@@ -34,11 +32,10 @@ export class SociosStore {
 
     return this.club.socios().filter((socio) => {
       const coincideEstado = estado === 'TODOS' || socio.estado === estado;
-      const coincideApellido = !apellido || socio.apellido.toLowerCase().includes(apellido);
       const coincideActividad = actividad === 'TODAS' || (grupos[socio.id] ?? []).some((item) => item.nombre === actividad);
       const coincideEdad = edad === 'TODOS' || coincideRangoEdad(socioEdad(socio), edad);
       const texto = `${socio.nombre} ${socio.apellido} ${socio.dni ?? ''} ${socio.telefono}`.toLowerCase();
-      return coincideEstado && coincideApellido && coincideActividad && coincideEdad && (!busqueda || texto.includes(busqueda));
+      return coincideEstado && coincideActividad && coincideEdad && (!busqueda || texto.includes(busqueda) || texto.includes(busqueda.replace(/\./g, '')));
     });
   });
 
@@ -50,7 +47,7 @@ export class SociosStore {
   });
 
   /** El seleccionado o, si no hay, el primero de la lista filtrada. */
-  readonly preview = computed(() => this.seleccionado() ?? this.filtrados()[0] ?? null);
+  readonly preview = computed<SocioVista | null>(() => this.seleccionado() ?? this.filtrados()[0] ?? null);
 
   gruposDe(socio: SocioVista): ActividadVista[] {
     return this.club.socioActividades()[socio.id] ?? [];
