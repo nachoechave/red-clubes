@@ -38,18 +38,32 @@ describe('Cuotas y deudores', () => {
 
   afterEach(() => http.verify());
 
-  it('los filtros de período y estado se aplican al cambiarlos', () => {
+  it('arranca en el último mes con cuotas y filtra por período y por chip', () => {
     club.cuotas.set([
-      cuota(1, { periodo: '2026-01', estado: 'PAGADA' }),
-      cuota(2, { periodo: '2026-02', estado: 'PENDIENTE' }),
-      cuota(3, { periodo: '2026-02', estado: 'VENCIDA' }),
+      cuota(1, { periodo: '2026-01', estado: 'PAGADA', saldoPendiente: 0 }),
+      cuota(2, { periodo: '2026-02', estado: 'PENDIENTE', vencimiento: '2099-02-10' }),
+      cuota(3, { periodo: '2026-02', estado: 'VENCIDA', vencimiento: '2026-02-10' }),
     ]);
     const page = TestBed.createComponent(CuotasPage).componentInstance as any;
-    expect(page.cuotasFiltradas().map((c: CuotaVista) => c.id)).toEqual([1, 2, 3]);
-    page.periodoFiltro.set('2026-02');
-    expect(page.cuotasFiltradas().map((c: CuotaVista) => c.id)).toEqual([2, 3]);
-    page.estadoFiltro.set('VENCIDA');
-    expect(page.cuotasFiltradas().map((c: CuotaVista) => c.id)).toEqual([3]);
+    const ids = () => page.cuotasFiltradas().map((c: CuotaVista) => c.id);
+    expect(page.periodoElegido()).toBe('2026-02');
+    expect(ids()).toEqual([2, 3]);
+    page.periodoFiltro.set('TODOS');
+    expect(ids()).toEqual([1, 2, 3]);
+    expect(page.conteoVistas()).toMatchObject({ TODAS: 3, SIN_PAGAR: 2, VENCIDAS: 1, PAGADAS: 1 });
+    page.elegirVista('VENCIDAS');
+    expect(ids()).toEqual([3]);
+    page.elegirVista('PAGADAS');
+    expect(ids()).toEqual([1]);
+  });
+
+  it('con un participante elegido muestra solo sus cuotas y se puede quitar', () => {
+    club.cuotas.set([cuota(1, { socioId: 1 }), cuota(2, { socioId: 2, socioNombre: 'Luis Paz' })]);
+    TestBed.inject(CuotasStore).participante.set('2');
+    const page = TestBed.createComponent(CuotasPage).componentInstance as any;
+    expect(page.cuotasFiltradas().map((c: CuotaVista) => c.id)).toEqual([2]);
+    page.quitarParticipante();
+    expect(page.cuotasFiltradas().map((c: CuotaVista) => c.id)).toEqual([1, 2]);
   });
 
   it('muestra en pantalla un pago inválido y, si es válido, lo registra y pide recargar las cuotas', () => {
@@ -69,6 +83,22 @@ describe('Cuotas y deudores', () => {
     expect(req.request.body).toEqual({ importe: 100, medioPago: 'EFECTIVO' });
     req.flush({});
     expect(page.mensaje()).toBe('Pago completo registrado correctamente.');
+    expect(recargas).toEqual([{ tipo: 'cuotas' }]);
+  });
+
+  it('genera las cuotas del mes, avisa cuántas y pasa a mostrar ese mes', () => {
+    const fixture = TestBed.createComponent(CuotasPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance as any;
+    page.periodo = '2027-01';
+    page.importe = 5000;
+    page.vencimiento = '2027-01-10';
+    page.generarMes();
+    const req = http.expectOne('/api/clubes/1/cuotas/generacion');
+    expect(req.request.body).toEqual({ periodo: '2027-01', importe: 5000, vencimiento: '2027-01-10' });
+    req.flush({ periodo: '2027-01', creadas: 4, omitidas: 1, cuotas: [] });
+    expect(page.mensaje()).toBe('Se generaron 4 cuotas de Enero 2027. A 1 persona no se le generó porque está inactiva o ya la tenía.');
+    expect(page.periodoFiltro()).toBe('2027-01');
     expect(recargas).toEqual([{ tipo: 'cuotas' }]);
   });
 

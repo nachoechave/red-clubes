@@ -159,7 +159,7 @@ describe('Socios', () => {
     expect(ids()).toEqual([1, 2, 3]);
 
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.soc-etiqueta[data-tono=alerta]')?.textContent).toContain('Debe 1 cuota');
+    expect(fixture.nativeElement.querySelector('.pt-etiqueta[data-tono=alerta]')?.textContent).toContain('Debe 1 cuota');
     page.registrarPago(socio(2));
     expect(TestBed.inject(CuotasStore).participante()).toBe('2');
     expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/cuotas');

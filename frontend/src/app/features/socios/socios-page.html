@@ -1,18 +1,18 @@
-<header class="soc-encabezado">
+<header class="pt-encabezado">
   <div>
-    <h2 class="soc-titulo">{{ participantesLabel() }}</h2>
-    <p class="soc-resumen">
+    <h2 class="pt-titulo">{{ participantesLabel() }}</h2>
+    <p class="pt-resumen">
       <strong>{{ conteo().activos }}</strong> activos · <strong>{{ conteo().inactivos }}</strong> inactivos
       @if (moduloActivo('CUOTAS') && conteo().conDeuda > 0) {
-        · <strong class="soc-rojo">{{ conteo().conDeuda }}</strong> con deuda
+        · <strong class="pt-rojo">{{ conteo().conDeuda }}</strong> con deuda
       }
     </p>
   </div>
-  <div class="soc-acciones">
+  <div class="pt-acciones">
     @if (puedeOperarClubActual()) {
-      <button class="soc-boton" type="button" (click)="abrirImportacion()">Importar CSV</button>
+      <button class="pt-boton" type="button" (click)="abrirImportacion()">Importar CSV</button>
     }
-    <button class="soc-boton soc-boton-primario" type="button" (click)="nuevoParticipante()">+ Nuevo {{ participanteLabel() }}</button>
+    <button class="pt-boton pt-boton-primario" type="button" (click)="nuevoParticipante()">+ Nuevo {{ participanteLabel() }}</button>
   </div>
 </header>
 
@@ -20,27 +20,27 @@
   <p class="form-error panel-error" role="alert">{{ mensajeError() }}</p>
 }
 
-<div class="soc-filtros">
-  <label class="soc-busqueda">
-    <span class="soc-oculto">Buscar {{ participantesLabel().toLowerCase() }}</span>
+<div class="pt-filtros">
+  <label class="pt-busqueda">
+    <span class="pt-oculto">Buscar {{ participantesLabel().toLowerCase() }}</span>
     <input type="search" placeholder="Nombre, apellido, DNI o teléfono" [(ngModel)]="busqueda" />
   </label>
-  <div class="soc-chips" role="group" aria-label="Mostrar">
-    <button type="button" class="soc-chip" [attr.aria-pressed]="vista() === 'TODOS'" (click)="elegirVista('TODOS')">Todos</button>
-    <button type="button" class="soc-chip" [attr.aria-pressed]="vista() === 'ACTIVOS'" (click)="elegirVista('ACTIVOS')">Activos</button>
-    <button type="button" class="soc-chip" [attr.aria-pressed]="vista() === 'INACTIVOS'" (click)="elegirVista('INACTIVOS')">Inactivos</button>
+  <div class="pt-chips" role="group" aria-label="Mostrar">
+    <button type="button" class="pt-chip" [attr.aria-pressed]="vista() === 'TODOS'" (click)="elegirVista('TODOS')">Todos</button>
+    <button type="button" class="pt-chip" [attr.aria-pressed]="vista() === 'ACTIVOS'" (click)="elegirVista('ACTIVOS')">Activos</button>
+    <button type="button" class="pt-chip" [attr.aria-pressed]="vista() === 'INACTIVOS'" (click)="elegirVista('INACTIVOS')">Inactivos</button>
     @if (moduloActivo('CUOTAS')) {
-      <button type="button" class="soc-chip" [attr.aria-pressed]="vista() === 'DEUDA'" (click)="elegirVista('DEUDA')">
-        Con deuda <span class="soc-chip-numero soc-rojo">{{ conteo().conDeuda }}</span>
+      <button type="button" class="pt-chip" [attr.aria-pressed]="vista() === 'DEUDA'" (click)="elegirVista('DEUDA')">
+        Con deuda <span class="pt-chip-numero pt-rojo">{{ conteo().conDeuda }}</span>
       </button>
     }
     @if (conteo().sinGrupo !== null) {
-      <button type="button" class="soc-chip" [attr.aria-pressed]="vista() === 'SIN_GRUPO'" (click)="elegirVista('SIN_GRUPO')">
-        Sin grupo <span class="soc-chip-numero">{{ conteo().sinGrupo }}</span>
+      <button type="button" class="pt-chip" [attr.aria-pressed]="vista() === 'SIN_GRUPO'" (click)="elegirVista('SIN_GRUPO')">
+        Sin grupo <span class="pt-chip-numero">{{ conteo().sinGrupo }}</span>
       </button>
     }
-    <label class="soc-chip soc-chip-select">
-      <span class="soc-oculto">Grupo</span>
+    <label class="pt-chip pt-chip-select">
+      <span class="pt-oculto">Grupo</span>
       <select [(ngModel)]="actividadFiltro">
         <option value="TODAS">Grupo: todos</option>
         @for (actividad of nombresDeGrupo(); track actividad) {
@@ -48,8 +48,8 @@
         }
       </select>
     </label>
-    <label class="soc-chip soc-chip-select">
-      <span class="soc-oculto">Edad</span>
+    <label class="pt-chip pt-chip-select">
+      <span class="pt-oculto">Edad</span>
       <select [(ngModel)]="edadFiltro">
         <option value="TODOS">Edad: todas</option>
         <option value="MENORES">Menores de 18</option>
@@ -63,28 +63,28 @@
 </div>
 
 <div class="soc-cuerpo">
-  <section class="soc-tarjeta soc-listado" aria-labelledby="soc-tabla-titulo">
-    <h3 id="soc-tabla-titulo" class="soc-oculto">Listado de {{ participantesLabel().toLowerCase() }}</h3>
-    <table class="soc-tabla">
+  <section class="pt-tarjeta soc-listado" aria-labelledby="soc-tabla-titulo">
+    <h3 id="soc-tabla-titulo" class="pt-oculto">Listado de {{ participantesLabel().toLowerCase() }}</h3>
+    <table class="pt-tabla">
       <thead>
         <tr>
           <th scope="col">{{ participanteTitulo() }}</th>
           <th scope="col" class="soc-col-grupos">Grupos</th>
           @if (moduloActivo('CUOTAS')) {
-            <th scope="col" class="soc-col-saldo">Saldo</th>
+            <th scope="col" class="pt-num">Saldo</th>
           }
           <th scope="col">Estado</th>
         </tr>
       </thead>
       <tbody>
         @for (socio of visibles(); track socio.id) {
-          <tr [class.soc-elegido]="preview()?.id === socio.id" (click)="seleccionar(socio)">
+          <tr [class.pt-elegido]="preview()?.id === socio.id" (click)="seleccionar(socio)">
             <th scope="row">
-              <button type="button" class="soc-quien" [attr.aria-current]="preview()?.id === socio.id ? 'true' : null"
+              <button type="button" class="pt-quien" [attr.aria-current]="preview()?.id === socio.id ? 'true' : null"
                 (click)="seleccionar(socio); $event.stopPropagation()">
-                <span class="soc-avatar" [attr.data-tono]="socio.id % 4">{{ iniciales(socio) }}</span>
-                <span class="soc-quien-texto">
-                  <span class="soc-nombre">{{ socio.nombre }} {{ socio.apellido }}</span>
+                <span class="pt-avatar" [attr.data-tono]="socio.id % 4">{{ iniciales(socio) }}</span>
+                <span class="pt-quien-texto">
+                  <span class="pt-nombre">{{ socio.nombre }} {{ socio.apellido }}</span>
                   <small>{{ datosCortos(socio) }}</small>
                 </span>
               </button>
@@ -93,11 +93,11 @@
               @if (grupos(socio).length) {
                 {{ nombresDeGrupos(socio) }}
               } @else {
-                <span class="soc-suave">Sin grupo</span>
+                <span class="pt-suave">Sin grupo</span>
               }
             </td>
             @if (moduloActivo('CUOTAS')) {
-              <td class="soc-col-saldo" [attr.data-tono]="socio.estado === 'ACTIVO' ? cuenta(socio).tono : null">
+              <td class="pt-num" [attr.data-tono]="socio.estado === 'ACTIVO' ? cuenta(socio).tono : null">
                 @if (cuenta(socio).tono !== 'cargando') {
                   {{ formatearImporte(cuenta(socio).saldo) }}
                 }
@@ -105,24 +105,24 @@
             }
             <td>
               @if (socio.estado === 'INACTIVO') {
-                <span class="soc-etiqueta" data-tono="inactivo">Inactivo</span>
+                <span class="pt-etiqueta" data-tono="inactivo">Inactivo</span>
               } @else if (moduloActivo('CUOTAS')) {
-                <span class="soc-etiqueta" [attr.data-tono]="cuenta(socio).tono">{{ cuenta(socio).etiqueta }}</span>
+                <span class="pt-etiqueta" [attr.data-tono]="cuenta(socio).tono">{{ cuenta(socio).etiqueta }}</span>
               } @else {
-                <span class="soc-etiqueta" data-tono="ok">Activo</span>
+                <span class="pt-etiqueta" data-tono="ok">Activo</span>
               }
             </td>
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="moduloActivo('CUOTAS') ? 4 : 3" class="soc-vacio">
+            <td [attr.colspan]="moduloActivo('CUOTAS') ? 4 : 3" class="pt-vacio">
               No hay {{ participantesLabel().toLowerCase() }} para los filtros elegidos.
             </td>
           </tr>
         }
       </tbody>
     </table>
-    <div class="soc-pie">
+    <div class="pt-pie">
       <span>
         @if (rango().total > 0) {
           Mostrando {{ rango().desde }}–{{ rango().hasta }} de {{ rango().total }}
@@ -130,29 +130,29 @@
           Ningún resultado
         }
         @if (rango().total !== socios().length) {
-          <span class="soc-suave">({{ socios().length }} en total)</span>
+          <span class="pt-suave">({{ socios().length }} en total)</span>
         }
       </span>
       @if (paginas() > 1) {
-        <span class="soc-paginas">
-          <button type="button" class="soc-boton soc-boton-chico" [disabled]="paginaActual() === 1" (click)="irAPagina(paginaActual() - 1)">Anterior</button>
-          <span class="soc-suave">Página {{ paginaActual() }} de {{ paginas() }}</span>
-          <button type="button" class="soc-boton soc-boton-chico" [disabled]="paginaActual() === paginas()" (click)="irAPagina(paginaActual() + 1)">Siguiente</button>
+        <span class="pt-paginas">
+          <button type="button" class="pt-boton pt-boton-chico" [disabled]="paginaActual() === 1" (click)="irAPagina(paginaActual() - 1)">Anterior</button>
+          <span class="pt-suave">Página {{ paginaActual() }} de {{ paginas() }}</span>
+          <button type="button" class="pt-boton pt-boton-chico" [disabled]="paginaActual() === paginas()" (click)="irAPagina(paginaActual() + 1)">Siguiente</button>
         </span>
       }
     </div>
   </section>
 
-  <aside id="socios-ficha" class="soc-tarjeta soc-ficha" [attr.aria-label]="'Ficha del ' + participanteLabel()">
+  <aside id="socios-ficha" class="pt-tarjeta soc-ficha" [attr.aria-label]="'Ficha del ' + participanteLabel()">
     @if (preview(); as socio) {
       <div class="soc-ficha-cabeza">
-        <span class="soc-avatar soc-avatar-grande" [attr.data-tono]="socio.id % 4">{{ iniciales(socio) }}</span>
+        <span class="pt-avatar pt-avatar-grande" [attr.data-tono]="socio.id % 4">{{ iniciales(socio) }}</span>
         <div>
           <h3 class="soc-ficha-nombre">{{ socio.nombre }} {{ socio.apellido }}</h3>
-          <p class="soc-suave">N.º {{ numero(socio) }} · desde {{ altaTexto(socio) }}</p>
+          <p class="pt-suave">N.º {{ numero(socio) }} · desde {{ altaTexto(socio) }}</p>
         </div>
         @if (socio.estado === 'INACTIVO') {
-          <span class="soc-etiqueta" data-tono="inactivo">Inactivo</span>
+          <span class="pt-etiqueta" data-tono="inactivo">Inactivo</span>
         }
       </div>
 
@@ -162,7 +162,7 @@
             <p class="soc-deuda-texto">{{ detalleDeuda(cuenta(socio)) }}</p>
             <p class="soc-deuda-importe">{{ formatearImporte(cuenta(socio).saldo) }}</p>
           </div>
-          <button type="button" class="soc-boton soc-boton-deuda" (click)="registrarPago(socio)">Registrar pago</button>
+          <button type="button" class="pt-boton soc-boton-deuda" (click)="registrarPago(socio)">Registrar pago</button>
         </div>
       } @else if (moduloActivo('CUOTAS') && cuenta(socio).tono === 'ok') {
         <p class="soc-al-dia">Tiene las cuotas al día.</p>
@@ -188,7 +188,7 @@
         <div class="soc-grupos-cabeza">
           <h4 id="soc-grupos-titulo">Grupos</h4>
           @if (!editandoGrupos()) {
-            <button type="button" class="soc-link" (click)="cambiarGrupos(socio)">Cambiar grupos</button>
+            <button type="button" class="pt-link" (click)="cambiarGrupos(socio)">Cambiar grupos</button>
           }
         </div>
         @if (!editandoGrupos()) {
@@ -196,12 +196,12 @@
             @for (actividad of grupos(socio); track actividad.nombre) {
               <span class="soc-pastilla">{{ actividad.nombre }}@if (actividad.dias) { · {{ actividad.dias }}}</span>
             } @empty {
-              <span class="soc-suave">Todavía no está en ningún grupo.</span>
+              <span class="pt-suave">Todavía no está en ningún grupo.</span>
             }
           </div>
         } @else {
           <fieldset class="soc-elegir-grupos">
-            <legend class="soc-oculto">Grupos de {{ socio.nombre }} {{ socio.apellido }}</legend>
+            <legend class="pt-oculto">Grupos de {{ socio.nombre }} {{ socio.apellido }}</legend>
             @for (actividad of actividades(); track actividad.id) {
               <label class="soc-opcion">
                 <input type="checkbox" [checked]="grupoMarcado(actividad.id)"
@@ -209,24 +209,24 @@
                 <span><strong>{{ actividad.nombre }}</strong><small>{{ actividad.dias }}</small></span>
               </label>
             } @empty {
-              <p class="soc-suave">Primero creá un grupo o taller.</p>
+              <p class="pt-suave">Primero creá un grupo o taller.</p>
             }
           </fieldset>
-          <div class="soc-fila-botones">
-            <button type="button" class="soc-boton" (click)="cancelarGrupos(socio)">Cancelar</button>
-            <button type="button" class="soc-boton soc-boton-primario" (click)="guardarGrupos(socio)">Guardar grupos</button>
+          <div class="pt-fila-botones">
+            <button type="button" class="pt-boton" (click)="cancelarGrupos(socio)">Cancelar</button>
+            <button type="button" class="pt-boton pt-boton-primario" (click)="guardarGrupos(socio)">Guardar grupos</button>
           </div>
         }
       </section>
 
-      <div class="soc-fila-botones">
-        <button type="button" class="soc-boton soc-crece" (click)="editar(socio)">Editar datos</button>
-        <button type="button" class="soc-boton" [class.soc-boton-peligro]="socio.estado === 'ACTIVO'" (click)="alternarEstado(socio)">
+      <div class="pt-fila-botones">
+        <button type="button" class="pt-boton pt-crece" (click)="editar(socio)">Editar datos</button>
+        <button type="button" class="pt-boton" [class.pt-boton-peligro]="socio.estado === 'ACTIVO'" (click)="alternarEstado(socio)">
           {{ socio.estado === 'ACTIVO' ? 'Dar de baja' : 'Reactivar' }}
         </button>
       </div>
     } @else {
-      <p class="soc-suave">Elegí a alguien de la lista para ver su ficha.</p>
+      <p class="pt-suave">Elegí a alguien de la lista para ver su ficha.</p>
     }
   </aside>
 </div>

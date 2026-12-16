@@ -21,7 +21,7 @@ const CSV_MAXIMO = 1_000_000;
   selector: 'app-socios-page',
   imports: [FormsModule],
   templateUrl: './socios-page.html',
-  styleUrl: './socios-page.css',
+  styleUrls: ['../../ui/pantalla.css', './socios-page.css'],
 })
 export class SociosPage {
   private readonly router = inject(Router);

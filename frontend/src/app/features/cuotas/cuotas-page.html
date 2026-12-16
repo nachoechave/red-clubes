@@ -1,152 +1,232 @@
-<div class="page-head row">
+<header class="pt-encabezado">
   <div>
-    <p class="eyebrow">Administración financiera</p>
-    <h2>Cuotas y pagos</h2>
-    <p>Seguimiento de cobranza de {{ nombreClubActivo() }}.</p>
+    <h2 class="pt-titulo">Cuotas y pagos</h2>
+    <p class="pt-resumen">Cobranza de {{ nombreClubActivo() }}</p>
   </div>
-</div>
-<div class="metric-grid finance-kpis">
-  <article class="metric-card metric-summary"><span class="metric-icon"><svg lucideWalletCards aria-hidden="true"></svg></span><span class="kpi-label">Recaudado</span><strong>{{ formatearImporte(dashboard()?.totalCobrado ?? 0) }}</strong><small>Cobrado en el período</small></article>
-  <article class="metric-card metric-summary"><span class="metric-icon"><svg lucideCalendarDays aria-hidden="true"></svg></span><span class="kpi-label">Por cobrar</span><strong>{{ formatearImporte(deudaPorEstado().pendiente) }}</strong><small>Cuotas pendientes</small></article>
-  <article class="metric-card metric-summary danger-kpi"><span class="metric-icon warn"><svg lucideTriangleAlert aria-hidden="true"></svg></span><span class="kpi-label">Deuda vencida</span><strong>{{ formatearImporte(deudaPorEstado().vencida) }}</strong><small>Cuotas fuera de término</small></article>
-  <article class="metric-card metric-summary"><span class="metric-icon"><svg lucideCirclePercent aria-hidden="true"></svg></span><span class="kpi-label">Cobranza</span><strong>{{ porcentajeCobranza() }}%</strong><small>Cobrado sobre el total del período</small></article>
-</div>
-<div class="filters">
-  <label class="search-field"><input type="search" placeholder="Buscar socio..." [(ngModel)]="busqueda" /></label>
-  <label class="select-label">Participante:
-    <select [(ngModel)]="participante">
-      <option value="TODOS">Todos</option>
-      @for (socio of socios(); track socio.id) {
-        <option [value]="socio.id">{{ socio.nombre }} {{ socio.apellido }} {{ socio.dni ? '(' + socio.dni + ')' : '' }}</option>
-      }
-    </select>
-  </label>
-  <label class="select-label">Período:<input type="month" [(ngModel)]="periodo" (ngModelChange)="actualizarVencimiento($event)" /></label>
-  <label class="select-label">Importe:<input type="number" min="0.01" step="0.01" [(ngModel)]="importe" /></label>
-  <label class="select-label">Vencimiento:<input type="date" [(ngModel)]="vencimiento" /></label>
-  <label class="select-label">Medio de pago:
-    <select [(ngModel)]="medioPago">
-      <option value="EFECTIVO">Efectivo</option>
-      <option value="TRANSFERENCIA">Transferencia</option>
-      <option value="TARJETA">Tarjeta</option>
-      <option value="OTRO">Otro</option>
-    </select>
-  </label>
-  <label class="select-label">Filtrar período:
-    <select [(ngModel)]="periodoFiltro">
-      <option value="TODOS">Todos</option>
-      @for (periodo of periodosCuotas(); track periodo) { <option [value]="periodo">{{ periodo }}</option> }
-    </select>
-  </label>
-  <label class="select-label">Filtrar estado:
-    <select [(ngModel)]="estadoFiltro">
-      <option value="TODOS">Todos</option>
-      <option value="PENDIENTE">Pendiente</option>
-      <option value="PAGADA">Pagada</option>
-      <option value="VENCIDA">Vencida</option>
-      <option value="ANULADA">Anulada</option>
-    </select>
-  </label>
-  @if (puedeOperarClubActual()) {
-    <button class="secondary-action" type="button" (click)="generarMes()">Generar mes</button>
-    <button class="secondary-action" type="button" [disabled]="participante() === 'TODOS'" (click)="crearIndividual()">Crear individual</button>
-  }
-</div>
-@if (mensaje()) { <p class="success-message" role="status">{{ mensaje() }}</p> }
-@if (error()) { <p class="form-error panel-error" role="alert">{{ error() }}</p> }
-<div class="table-card compact-table">
-  @if (participante() === 'TODOS') {
-    <table>
-      <thead><tr><th>Participante</th><th>Estado</th><th>Mes reciente</th><th>Estado de cuotas</th><th>Acciones</th></tr></thead>
-      <tbody>
-        @for (resumen of resumenSocios(); track resumen.socioId) {
-          <tr>
-            <td><strong>{{ resumen.socioNombre }}</strong><small class="muted-cell">{{ resumen.socioDni }}</small></td>
-            <td>
-              @if (resumen.estado !== 'AL_DIA') {
-                <span class="badge pending">Cuotas financieras pendientes</span>
-              } @else if ((resumenHistoricoPorSocio().get(resumen.socioId)?.pendientes ?? 0) > 0) {
-                <span class="badge pending">Sin pago informado en planilla</span>
-              } @else if ((resumenHistoricoPorSocio().get(resumen.socioId)?.pagadas ?? 0) > 0) {
-                <span class="badge">Pagos históricos declarados</span>
-              } @else {
-                <span class="badge">Sin cuotas registradas</span>
-              }
-            </td>
-            <td>{{ resumenHistoricoPorSocio().get(resumen.socioId)?.ultimoPeriodo ?? resumen.ultimoMes }}</td>
-            <td>{{ resumen.pendientes }} financieras / {{ periodosHistoricosSinPago(resumen.socioId).anteriores }} meses anteriores sin pago / {{ periodosHistoricosSinPago(resumen.socioId).actual }} en curso / {{ periodosHistoricosSinPago(resumen.socioId).futuros }} futuros</td>
-            <td><button type="button" class="mini-action" (click)="verMeses(resumen.socioId)">Ver meses</button></td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="5" class="empty-cell">No hay {{ participantesLabel().toLowerCase() }} para los filtros seleccionados.</td>
-          </tr>
+  <div class="pt-acciones">
+    <label class="cuo-periodo">
+      <span class="pt-oculto">Período</span>
+      <select [ngModel]="periodoElegido()" (ngModelChange)="periodoFiltro.set($event)">
+        <option value="TODOS">Todos los meses</option>
+        @for (periodo of periodosCuotas(); track periodo) {
+          <option [value]="periodo">{{ textoPeriodo(periodo) }}</option>
         }
-      </tbody>
-    </table>
+      </select>
+    </label>
+    @if (puedeOperarClubActual()) {
+      <button type="button" class="pt-boton pt-boton-primario" [attr.aria-expanded]="mostrarGenerar()" aria-controls="cuo-generar"
+        (click)="abrirGenerar()">Generar cuotas</button>
+    }
+  </div>
+</header>
+
+@if (mostrarGenerar()) {
+  <section id="cuo-generar" class="pt-tarjeta cuo-generar" aria-labelledby="cuo-generar-titulo">
+    <h3 id="cuo-generar-titulo" class="cuo-subtitulo">Generar cuotas</h3>
+    <div class="cuo-form">
+      <label><span>Mes</span><input type="month" [(ngModel)]="periodo" (ngModelChange)="actualizarVencimiento($event)" /></label>
+      <label><span>Importe</span><input type="number" min="0.01" step="0.01" [(ngModel)]="importe" /></label>
+      <label><span>Vence el</span><input type="date" [(ngModel)]="vencimiento" /></label>
+    </div>
+    <p class="pt-suave cuo-ayuda">Se crea una cuota para cada {{ participanteLabel() }} activo. Si alguien ya tiene la de ese mes, se la saltea.</p>
+    <div class="pt-fila-botones">
+      <button type="button" class="pt-boton pt-boton-primario" (click)="generarMes()">Generar para todos</button>
+      @if (nombreParticipante(); as nombre) {
+        <button type="button" class="pt-boton" (click)="crearIndividual()">Solo para {{ nombre }}</button>
+      }
+      <button type="button" class="pt-boton" (click)="mostrarGenerar.set(false)">Cancelar</button>
+    </div>
+  </section>
+}
+
+@if (mensaje()) { <p class="cuo-aviso" role="status">{{ mensaje() }}</p> }
+@if (error()) { <p class="form-error panel-error" role="alert">{{ error() }}</p> }
+
+<section class="pt-tarjeta cuo-resumen" aria-labelledby="cuo-resumen-titulo">
+  <div class="cuo-resumen-cabeza">
+    <h3 id="cuo-resumen-titulo" class="cuo-subtitulo">
+      {{ periodoElegido() === 'TODOS' ? 'Todos los meses' : textoPeriodo(periodoElegido()) }}:
+      <span class="cuo-num">{{ formatearImporte(resumen().cobrado) }}</span> cobrados de
+      <span class="cuo-num">{{ formatearImporte(resumen().total) }}</span>
+    </h3>
+    <span class="pt-suave">{{ resumen().emitidas }} {{ resumen().emitidas === 1 ? 'cuota emitida' : 'cuotas emitidas' }}</span>
+  </div>
+  @if (resumen().emitidas > 0) {
+    <div class="cuo-barra" role="img"
+      [attr.aria-label]="'Cobrado ' + resumen().barra.cobrado + ' %, pendiente ' + resumen().barra.pendiente + ' %, vencido ' + resumen().barra.vencido + ' %'">
+      @if (resumen().barra.cobrado > 0) { <span class="cuo-tramo" data-tono="ok" [style.flex-grow]="resumen().barra.cobrado"></span> }
+      @if (resumen().barra.pendiente > 0) { <span class="cuo-tramo" data-tono="aviso" [style.flex-grow]="resumen().barra.pendiente"></span> }
+      @if (resumen().barra.vencido > 0) { <span class="cuo-tramo" data-tono="alerta" [style.flex-grow]="resumen().barra.vencido"></span> }
+    </div>
+    <dl class="cuo-leyenda">
+      <div>
+        <dt><span class="cuo-muestra" data-tono="ok"></span>Cobrado</dt>
+        <dd class="cuo-monto">{{ formatearImporte(resumen().cobrado) }}</dd>
+        <dd class="pt-suave">{{ resumen().pagadas }} {{ resumen().pagadas === 1 ? 'cuota pagada' : 'cuotas pagadas' }}</dd>
+      </div>
+      <div>
+        <dt><span class="cuo-muestra" data-tono="aviso"></span>Pendiente, sin vencer</dt>
+        <dd class="cuo-monto">{{ formatearImporte(resumen().pendiente) }}</dd>
+        <dd class="pt-suave">{{ resumen().pendientes }} {{ resumen().pendientes === 1 ? 'cuota' : 'cuotas' }}</dd>
+      </div>
+      <div>
+        <dt><span class="cuo-muestra" data-tono="alerta"></span>Vencido</dt>
+        <dd class="cuo-monto" [class.pt-rojo]="resumen().vencido > 0">{{ formatearImporte(resumen().vencido) }}</dd>
+        <dd class="pt-suave">
+          {{ resumen().vencidas }} {{ resumen().vencidas === 1 ? 'cuota' : 'cuotas' }}@if (resumen().sociosConVencidas > 0) { de {{ resumen().sociosConVencidas }} {{ resumen().sociosConVencidas === 1 ? participanteLabel() : participantesLabel().toLowerCase() }}}
+        </dd>
+      </div>
+    </dl>
   } @else {
-    <table>
-      <thead><tr><th>Participante</th><th>Mes</th><th>Importe</th><th>Pagado</th><th>Saldo</th><th>Estado</th><th>Vencimiento</th><th>Acciones</th></tr></thead>
-      <tbody>
-        @for (cuota of cuotasFiltradas(); track cuota.id) {
-          <tr>
-            <td><strong>{{ cuota.socioNombre }}</strong><small class="muted-cell">{{ cuota.socioDni }}</small></td>
-            <td>{{ cuota.mes }}</td>
-            <td>{{ formatearImporte(cuota.importe) }}</td>
-            <td>{{ formatearImporte(cuota.pagado) }}</td>
-            <td><strong>{{ formatearImporte(cuota.saldoPendiente) }}</strong></td>
-            <td><span class="badge" [class.pending]="cuota.estado !== 'PAGADA'">{{ estadoCuotaVisible(cuota) }}</span></td>
-            <td>{{ cuota.vencimiento }}</td>
-            <td>
-              @if (cuota.estado !== 'PAGADA' && cuota.estado !== 'ANULADA') {
-                <input
-                  type="number"
-                  min="0.01"
-                  [max]="cuota.saldoPendiente"
-                  step="0.01"
-                  class="payment-amount-input"
-                  aria-label="Importe a registrar"
-                  [ngModel]="importePago(cuota)"
-                  (ngModelChange)="pagoImportes[cuota.id] = $event"
-                />
-                <button type="button" class="mini-action primary-action" (click)="registrarPago(cuota)">Registrar pago</button>
+    <p class="pt-suave cuo-sin-cuotas">No hay cuotas emitidas{{ periodoElegido() === 'TODOS' ? '' : ' en ' + textoPeriodo(periodoElegido()).toLowerCase() }}.
+      @if (puedeOperarClubActual()) { Usá «Generar cuotas» para crearlas. }</p>
+  }
+</section>
+
+<div class="pt-filtros">
+  <div class="pt-chips" role="group" aria-label="Mostrar">
+    <button type="button" class="pt-chip" [attr.aria-pressed]="vista() === 'TODAS'" (click)="elegirVista('TODAS')">
+      Todas <span class="pt-chip-numero">{{ conteoVistas().TODAS }}</span>
+    </button>
+    <button type="button" class="pt-chip" [attr.aria-pressed]="vista() === 'SIN_PAGAR'" (click)="elegirVista('SIN_PAGAR')">
+      Sin pagar <span class="pt-chip-numero">{{ conteoVistas().SIN_PAGAR }}</span>
+    </button>
+    <button type="button" class="pt-chip" [attr.aria-pressed]="vista() === 'VENCIDAS'" (click)="elegirVista('VENCIDAS')">
+      Vencidas <span class="pt-chip-numero pt-rojo">{{ conteoVistas().VENCIDAS }}</span>
+    </button>
+    <button type="button" class="pt-chip" [attr.aria-pressed]="vista() === 'PAGADAS'" (click)="elegirVista('PAGADAS')">
+      Pagadas <span class="pt-chip-numero">{{ conteoVistas().PAGADAS }}</span>
+    </button>
+    @if (conteoVistas().ANULADAS > 0) {
+      <button type="button" class="pt-chip" [attr.aria-pressed]="vista() === 'ANULADAS'" (click)="elegirVista('ANULADAS')">
+        Anuladas <span class="pt-chip-numero">{{ conteoVistas().ANULADAS }}</span>
+      </button>
+    }
+    @if (nombreParticipante(); as nombre) {
+      <button type="button" class="pt-chip cuo-chip-socio" (click)="quitarParticipante()" [attr.aria-label]="'Dejar de ver solo a ' + nombre">
+        Solo {{ nombre }} <span aria-hidden="true">✕</span>
+      </button>
+    }
+  </div>
+  <label class="pt-busqueda">
+    <span class="pt-oculto">Buscar {{ participantesLabel().toLowerCase() }}</span>
+    <input type="search" placeholder="Buscar por nombre o DNI" [(ngModel)]="busqueda" />
+  </label>
+</div>
+
+<section class="pt-tarjeta cuo-listado" aria-labelledby="cuo-tabla-titulo">
+  <h3 id="cuo-tabla-titulo" class="pt-oculto">Cuotas</h3>
+  <table class="pt-tabla">
+    <thead>
+      <tr>
+        <th scope="col">{{ participanteTitulo() }}</th>
+        <th scope="col" class="cuo-col-periodo">Período</th>
+        <th scope="col" class="pt-num cuo-col-importe">Importe</th>
+        <th scope="col" class="pt-num">Saldo</th>
+        <th scope="col">Estado</th>
+        <th scope="col" class="cuo-col-accion"><span class="pt-oculto">Acciones</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (cuota of visibles(); track cuota.id) {
+        <tr [class.pt-elegido]="abierta()?.id === cuota.id">
+          <th scope="row">
+            <span class="pt-quien">
+              <span class="pt-avatar" [attr.data-tono]="cuota.socioId % 4">{{ iniciales(cuota.socioNombre) }}</span>
+              <span class="pt-quien-texto">
+                <span class="pt-nombre">{{ cuota.socioNombre }}</span>
+                @if (cuota.socioDni) { <small>DNI {{ dniConPuntos(cuota.socioDni) }}</small> }
+              </span>
+            </span>
+          </th>
+          <td class="cuo-col-periodo">{{ periodoDeCuota(cuota) }}</td>
+          <td class="pt-num cuo-col-importe">{{ formatearImporte(cuota.importe) }}</td>
+          <td class="pt-num" [attr.data-tono]="estado(cuota).tono === 'alerta' ? 'alerta' : null"
+            [class.pt-suave]="!adeudada(cuota)">{{ formatearImporte(cuota.saldoPendiente) }}</td>
+          <td><span class="pt-etiqueta" [attr.data-tono]="estado(cuota).tono">{{ estado(cuota).texto }}</span></td>
+          <td class="cuo-col-accion">
+            @if (adeudada(cuota) && puedeOperarClubActual()) {
+              <button type="button" class="pt-boton pt-boton-primario pt-boton-chico"
+                [attr.aria-expanded]="abierta()?.id === cuota.id && abierta()?.modo === 'cobrar'"
+                (click)="cobrar(cuota)">Cobrar</button>
+            }
+            <button type="button" class="pt-link" [attr.aria-expanded]="abierta()?.id === cuota.id && abierta()?.modo === 'pagos'"
+              (click)="verHistorialPagos(cuota)">Pagos</button>
+          </td>
+        </tr>
+        @if (abierta()?.id === cuota.id) {
+          <tr class="cuo-panel-fila">
+            <td colspan="6">
+              @if (abierta()?.modo === 'cobrar') {
+                <form class="cuo-cobro" (ngSubmit)="registrarPago(cuota)">
+                  <label>
+                    <span>Importe</span>
+                    <input type="number" name="importePago" min="0.01" [max]="cuota.saldoPendiente" step="0.01"
+                      [ngModel]="importePago(cuota)" (ngModelChange)="pagoImportes[cuota.id] = $event" />
+                  </label>
+                  <label>
+                    <span>Medio de pago</span>
+                    <select name="medioPago" [(ngModel)]="medioPago">
+                      <option value="EFECTIVO">Efectivo</option>
+                      <option value="TRANSFERENCIA">Transferencia</option>
+                      <option value="TARJETA">Tarjeta</option>
+                      <option value="OTRO">Otro</option>
+                    </select>
+                  </label>
+                  <div class="pt-fila-botones">
+                    <button type="submit" class="pt-boton pt-boton-primario">Registrar pago</button>
+                    <button type="button" class="pt-boton" (click)="cerrarPanel()">Cancelar</button>
+                  </div>
+                  <p class="pt-suave cuo-ayuda">Saldo de {{ periodoDeCuota(cuota).toLowerCase() }}: {{ formatearImporte(cuota.saldoPendiente) }}. Podés cobrar una parte.</p>
+                </form>
               } @else {
-                <span class="badge">{{ cuota.estado === 'PAGADA' ? 'Pagada' : 'Anulada' }}</span>
-              }
-              <button type="button" class="mini-action" (click)="verHistorialPagos(cuota)">Historial</button>
-            </td>
-          </tr>
-          @if (pagosAbiertosDe() === cuota.id) {
-            <tr>
-              <td colspan="8">
-                <div class="detail-stack">
+                <div class="cuo-pagos">
                   @for (pago of pagosPorCuota()[cuota.id] ?? []; track pago.id) {
-                    <div class="detail-row">
-                      <span>{{ pago.fechaPago ?? 'Fecha histórica no disponible' }}</span>
+                    <div class="cuo-pago">
+                      <span>{{ pago.fechaPago ?? 'Sin fecha (histórico)' }}</span>
                       <strong>{{ formatearImporte(pago.importe) }}</strong>
-                      <span>{{ pago.medioPago }}</span>
-                      <span class="badge" [class.pending]="pago.estado === 'ANULADO'">{{ pago.estado }}</span>
+                      <span>{{ medioTexto(pago.medioPago) }}</span>
+                      <span class="pt-etiqueta" [attr.data-tono]="pago.estado === 'ANULADO' ? 'inactivo' : 'ok'">{{ pago.estado === 'ANULADO' ? 'Anulado' : 'Vigente' }}</span>
                       @if (pago.estado === 'ACTIVO' && puedeOperarClubActual()) {
-                        <input type="text" maxlength="500" placeholder="Motivo de anulación" [(ngModel)]="motivoAnulacion" />
-                        <button type="button" class="mini-action" (click)="anularPago(cuota, pago)">Anular pago</button>
+                        <span class="cuo-anular">
+                          <label>
+                            <span class="pt-oculto">Motivo de anulación</span>
+                            <input type="text" maxlength="500" placeholder="Motivo de anulación" [(ngModel)]="motivoAnulacion" />
+                          </label>
+                          <button type="button" class="pt-boton pt-boton-chico pt-boton-peligro" (click)="anularPago(cuota, pago)">Anular pago</button>
+                        </span>
                       }
                     </div>
                   } @empty {
-                    <span class="muted-cell-inline">La cuota no tiene pagos registrados.</span>
+                    <p class="pt-suave">Esta cuota no tiene pagos registrados.</p>
                   }
                 </div>
-              </td>
-            </tr>
-          }
-        } @empty {
-          <tr>
-            <td colspan="8" class="empty-cell">No hay cuotas para el participante seleccionado.</td>
+              }
+            </td>
           </tr>
         }
-      </tbody>
-    </table>
-  }
-</div>
+      } @empty {
+        <tr>
+          <td colspan="6" class="pt-vacio">No hay cuotas para los filtros elegidos.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <div class="pt-pie">
+    <span>{{ cuotasFiltradas().length }} {{ cuotasFiltradas().length === 1 ? 'cuota' : 'cuotas' }}</span>
+    @if (paginas() > 1) {
+      <span class="pt-paginas">
+        <button type="button" class="pt-boton pt-boton-chico" [disabled]="paginaActual() === 1" (click)="irAPagina(paginaActual() - 1)">Anterior</button>
+        <span class="pt-suave">Página {{ paginaActual() }} de {{ paginas() }}</span>
+        <button type="button" class="pt-boton pt-boton-chico" [disabled]="paginaActual() === paginas()" (click)="irAPagina(paginaActual() + 1)">Siguiente</button>
+      </span>
+    }
+  </div>
+</section>
+
+@if (historialFiltrado().length > 0) {
+<details class="cuo-historial">
+  <summary>Historial importado por CSV ({{ historialFiltrado().length }} meses)</summary>
 <section class="panel" aria-label="Historial mensual de cuotas importadas">
   <div class="panel-title">
     <div>
@@ -176,3 +256,5 @@
     </table>
   </div>
 </section>
+</details>
+}
