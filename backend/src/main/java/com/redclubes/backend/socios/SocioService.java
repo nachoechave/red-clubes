@@ -86,7 +86,7 @@ public class SocioService {
         }
 
         List<ImportacionSociosError> errores = new ArrayList<>();
-        for (String requerida : List.of("nombre", "apellido", "dni")) {
+        for (String requerida : List.of("nombre", "apellido")) {
             if (!indices.containsKey(requerida)) {
                 errores.add(new ImportacionSociosError(
                         cabeceraIndex + 1, "", "Falta la columna obligatoria: " + requerida
@@ -127,7 +127,7 @@ public class SocioService {
 
             String nombre = valorColumna(valores, indices.get("nombre"));
             String apellido = valorColumna(valores, indices.get("apellido"));
-            String dniOriginal = valorColumna(valores, indices.get("dni"));
+            String dniOriginal = valorOpcional(valores, indices, "dni");
             String dni = dniOriginal.replaceAll("\\D", "");
             String telefono = valorOpcional(valores, indices, "telefono");
             String email = valorOpcional(valores, indices, "email");
@@ -145,15 +145,15 @@ public class SocioService {
                 errores.add(new ImportacionSociosError(numeroFila, dni, "El apellido debe tener entre 2 y 50 caracteres"));
                 continue;
             }
-            if (!dni.matches("\\d{7,10}")) {
+            if (!dniOriginal.isBlank() && !dni.matches("\\d{7,10}")) {
                 errores.add(new ImportacionSociosError(numeroFila, dniOriginal, "DNI invalido"));
                 continue;
             }
-            if (dnisExistentes.contains(dni)) {
+            if (!dni.isEmpty() && dnisExistentes.contains(dni)) {
                 errores.add(new ImportacionSociosError(numeroFila, dni, "El DNI ya esta registrado en la institucion"));
                 continue;
             }
-            if (!dnisArchivo.add(dni)) {
+            if (!dni.isEmpty() && !dnisArchivo.add(dni)) {
                 errores.add(new ImportacionSociosError(numeroFila, dni, "El DNI esta duplicado dentro del archivo"));
                 continue;
             }
@@ -346,7 +346,7 @@ public class SocioService {
     ) {
         socio.setNombre(nombre.trim());
         socio.setApellido(apellido.trim());
-        socio.setDni(dni.trim());
+        socio.setDni(dni);
         socio.setEstado(estado);
         socio.setTelefono(telefono);
         socio.setEmail(email);
@@ -409,6 +409,9 @@ public class SocioService {
     }
 
     private void validarDniDisponible(Long clubId, String dni, Long socioId) {
+        if (dni == null || dni.isBlank()) {
+            return;
+        }
         boolean duplicado = socioId == null
                 ? socioRepository.existsByClubIdAndDni(clubId, dni)
                 : socioRepository.existsByClubIdAndDniAndIdNot(clubId, dni, socioId);

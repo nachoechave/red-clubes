@@ -30,7 +30,7 @@ export class ConsultaGlobalPage {
     const texto = this.busqueda().trim().toLowerCase();
     const club = this.clubId();
     return this.socios().filter((socio) => (club === null || socio.clubId === club)
-      && (!texto || `${socio.nombre} ${socio.apellido} ${socio.dni} ${socio.numeroSocio ?? ''}`.toLowerCase().includes(texto)));
+      && (!texto || `${socio.nombre} ${socio.apellido} ${socio.dni ?? ''} ${socio.numeroSocio ?? ''}`.toLowerCase().includes(texto)));
   });
   protected readonly totalSocios = computed(() => this.clubes().reduce((total, club) => total + club.sociosTotales, 0));
   protected readonly totalActivos = computed(() => this.clubes().reduce((total, club) => total + club.sociosActivos, 0));

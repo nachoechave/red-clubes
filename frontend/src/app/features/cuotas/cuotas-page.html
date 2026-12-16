@@ -17,7 +17,7 @@
     <select [(ngModel)]="participante">
       <option value="TODOS">Todos</option>
       @for (socio of socios(); track socio.id) {
-        <option [value]="socio.id">{{ socio.nombre }} {{ socio.apellido }} ({{ socio.dni }})</option>
+        <option [value]="socio.id">{{ socio.nombre }} {{ socio.apellido }} {{ socio.dni ? '(' + socio.dni + ')' : '' }}</option>
       }
     </select>
   </label>

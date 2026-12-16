@@ -79,10 +79,10 @@
           <tr><th>Nombre</th><th>DNI</th><th>Edad</th><th>Teléfono</th><th>Estado</th>@if (moduloActivo('CUOTAS')) { <th>Cuota</th> }<th>Grupos</th><th>Acciones</th></tr>
         </thead>
         <tbody>
-          @for (socio of filtrados(); track socio.dni) {
+          @for (socio of filtrados(); track socio.id) {
             <tr class="selectable-row" [class.selected]="preview()!.id === socio.id" (click)="seleccionar(socio)">
               <td><span class="table-person"><span class="member-photo small">{{ iniciales(socio) }}</span>{{ socio.nombre }} {{ socio.apellido }}</span></td>
-              <td>{{ socio.dni }}</td>
+              <td>{{ socio.dni ?? 'Sin DNI' }}</td>
               <td>{{ edadTexto(socio) }}</td>
               <td>{{ socio.telefono }}</td>
               <td><span class="badge" [class.inactive]="socio.estado === 'INACTIVO'">{{ socio.estado === 'ACTIVO' ? 'Activo' : 'Inactivo' }}</span></td>
@@ -126,7 +126,7 @@
       <div class="preview-section">
         <h3>Información personal</h3>
         <dl class="preview-list">
-          <div><dt>DNI</dt><dd>{{ preview()!.dni }}</dd></div>
+          <div><dt>DNI</dt><dd>{{ preview()!.dni ?? 'Sin DNI' }}</dd></div>
           <div><dt>Fecha de nacimiento</dt><dd>{{ nacimientoTexto(preview()!) }}</dd></div>
           <div><dt>Teléfono</dt><dd>{{ preview()!.telefono || 'Sin teléfono' }}</dd></div>
           <div><dt>Email</dt><dd>{{ preview()!.email || 'Sin email' }}</dd></div>

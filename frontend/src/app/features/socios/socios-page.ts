@@ -150,7 +150,7 @@ export class SociosPage {
   protected editar(socio: SocioVista): void {
     this.error.set('');
     this.socioEditando.set(socio);
-    this.socioForm = { ...socio };
+    this.socioForm = { ...socio, dni: socio.dni ?? '' };
   }
 
   protected cerrarEdicion(): void {
@@ -165,8 +165,8 @@ export class SociosPage {
       return;
     }
     this.error.set('');
-    if (!this.socioForm.nombre.trim() || !this.socioForm.apellido.trim() || !this.socioForm.dni.trim()) {
-      this.error.set('Completá nombre, apellido y DNI para guardar los cambios.');
+    if (!this.socioForm.nombre.trim() || !this.socioForm.apellido.trim()) {
+      this.error.set('Completá nombre y apellido para guardar los cambios.');
       return;
     }
     this.socioService.actualizar(clubId, editando.id, payloadSocio(this.socioForm)).subscribe({

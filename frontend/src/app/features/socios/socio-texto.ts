@@ -98,7 +98,7 @@ export function payloadSocio(form: SocioVista): Partial<SocioVista> {
   return {
     nombre: form.nombre.trim(),
     apellido: form.apellido.trim(),
-    dni: form.dni.trim(),
+    dni: (form.dni ?? '').trim() || null,
     email: form.email.trim(),
     fechaNacimiento: normalizarFechaFormulario(form.fechaNacimiento),
     telefono: form.telefono.trim(),

@@ -109,12 +109,23 @@ describe('Socios', () => {
     http.expectNone(() => true);
   });
 
+  it('el alta permite un participante sin DNI y lo envía como null', () => {
+    const fixture = TestBed.createComponent(NuevoSocioPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance as any;
+    Object.assign(page.form, { nombre: 'Ana', apellido: 'Sosa', dni: '  ' });
+    page.guardar();
+    const req = http.expectOne('/api/clubes/1/socios');
+    expect(req.request.body.dni).toBeNull();
+    req.flush(socio(78));
+  });
+
   it('el alta crea el participante, pide recargar y vuelve al listado', () => {
     const fixture = TestBed.createComponent(NuevoSocioPage);
     fixture.detectChanges();
     const page = fixture.componentInstance as any;
     page.guardar();
-    expect(page.error()).toContain('Completá nombre, apellido y DNI');
+    expect(page.error()).toContain('Completá nombre y apellido');
     Object.assign(page.form, { nombre: 'Luis', apellido: 'Paz', dni: '30111000' });
     page.guardar();
     page.guardar();

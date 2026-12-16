@@ -43,8 +43,8 @@ export class NuevoSocioPage {
   protected guardar(): void {
     const clubId = this.club.clubActivoId();
     this.error.set('');
-    if (!clubId || !this.form.nombre.trim() || !this.form.apellido.trim() || !this.form.dni.trim()) {
-      this.error.set('Completá nombre, apellido y DNI para guardar el participante.');
+    if (!clubId || !this.form.nombre.trim() || !this.form.apellido.trim()) {
+      this.error.set('Completá nombre y apellido para guardar el participante.');
       return;
     }
     if (this.guardando) {

@@ -78,7 +78,7 @@ export class CuotasPage {
     const busqueda = this.busqueda().trim().toLowerCase();
     const cuotas = this.club.cuotas();
     return this.club.socios()
-      .filter((socio) => !busqueda || `${socio.nombre} ${socio.apellido} ${socio.dni} ${socio.telefono}`.toLowerCase().includes(busqueda))
+      .filter((socio) => !busqueda || `${socio.nombre} ${socio.apellido} ${socio.dni ?? ''} ${socio.telefono}`.toLowerCase().includes(busqueda))
       .map((socio): CuotaResumenSocio => {
         const cuotasSocio = cuotas.filter((cuota) => cuota.socioId === socio.id);
         const pendientes = cuotasSocio.filter((cuota) => cuota.estado !== 'PAGADA').length;
@@ -86,7 +86,7 @@ export class CuotasPage {
         return {
           socioId: socio.id,
           socioNombre: `${socio.nombre} ${socio.apellido}`,
-          socioDni: socio.dni,
+          socioDni: socio.dni ?? '',
           estado: pendientes === 0 ? 'AL_DIA' : 'NO_AL_DIA',
           pendientes,
           ultimoMes: ultimaCuota?.mes ?? 'Sin cuotas',

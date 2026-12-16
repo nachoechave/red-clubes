@@ -94,6 +94,59 @@ class SocioServiceSecurityTests {
     }
 
     @Test
+    void importaSociosSinDniYSinColumnaDni() {
+        Club club = new Club();
+        club.setId(1L);
+        Socio existenteSinDni = new Socio();
+        existenteSinDni.setId(5L);
+        existenteSinDni.setNumeroSocio(3);
+
+        when(clubRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(club));
+        when(socioRepository.findByClubIdOrderByIdAsc(1L)).thenReturn(List.of(existenteSinDni));
+        when(socioRepository.save(any(Socio.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        String conColumnaVacia = "nombre;apellido;dni;numero_socio\n"
+                + "Ana;Perez;;10\n"
+                + "Juan;Lopez;;11\n"
+                + "Rosa;Diaz;12345678;12\n";
+        ImportacionSociosResponse resultado = service().importarSocios(1L, conColumnaVacia, new Usuario());
+        assertTrue(resultado.valida(), () -> resultado.errores().toString());
+        assertEquals(3, resultado.importados());
+
+        String sinColumna = "nombre;apellido\nLuis;Gomez\n";
+        ImportacionSociosResponse sinDni = service().importarSocios(1L, sinColumna, new Usuario());
+        assertTrue(sinDni.valida(), () -> sinDni.errores().toString());
+
+        org.mockito.ArgumentCaptor<Socio> captor = org.mockito.ArgumentCaptor.forClass(Socio.class);
+        verify(socioRepository, org.mockito.Mockito.times(4)).save(captor.capture());
+        assertEquals(null, captor.getAllValues().get(0).getDni());
+        assertEquals("12345678", captor.getAllValues().get(2).getDni());
+    }
+
+    @Test
+    void importacionSigueRechazandoDniMalFormado() {
+        Club club = new Club();
+        club.setId(1L);
+        when(clubRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(club));
+        when(socioRepository.findByClubIdOrderByIdAsc(1L)).thenReturn(List.of());
+
+        ImportacionSociosResponse resultado = service().importarSocios(
+                1L, "nombre;apellido;dni\nAna;Perez;12AB\n", new Usuario());
+
+        assertFalse(resultado.valida());
+        verify(socioRepository, never()).save(any());
+    }
+
+    @Test
+    void dniVacioSeGuardaComoNulo() {
+        Socio socio = new Socio();
+        socio.setDni("   ");
+        assertEquals(null, socio.getDni());
+        socio.setDni(" 12345678 ");
+        assertEquals("12345678", socio.getDni());
+    }
+
+    @Test
     void administradorDelClubANoPuedeActualizarSocioDelClubB() {
         SocioService service = service();
         ActualizarSocioRequest cambios = new ActualizarSocioRequest(

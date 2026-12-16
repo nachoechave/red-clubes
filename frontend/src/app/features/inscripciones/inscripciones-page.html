@@ -19,7 +19,7 @@
       @for (socio of filtrados(); track socio.id) {
         <tr>
           <td><span class="table-person"><span class="member-photo small">{{ iniciales(socio) }}</span><strong>{{ socio.nombre }} {{ socio.apellido }}</strong></span></td>
-          <td>{{ socio.dni }}</td>
+          <td>{{ socio.dni ?? 'Sin DNI' }}</td>
           <td><div class="activity-chip-list">@for (actividad of grupos(socio); track actividad.nombre) { <span class="club-chip">{{ actividad.nombre }}</span> } @empty { <span class="muted-cell-inline">Sin grupos</span> }</div></td>
           <td><span class="badge" [class.inactive]="socio.estado === 'INACTIVO'">{{ socio.estado }}</span></td>
           <td><button class="secondary-action compact" type="button" (click)="gestionar(socio)">Gestionar inscripción</button></td>

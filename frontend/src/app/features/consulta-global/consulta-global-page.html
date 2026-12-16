@@ -26,7 +26,7 @@
     <tbody>
       @for (socio of filtrados(); track socio.id) {
         <tr><td>{{ nombreClub(socio.clubId) }}</td><td>{{ socio.nombre }} {{ socio.apellido }}</td>
-          <td>{{ socio.numeroSocio ?? '—' }}</td><td>{{ socio.dni }}</td><td>{{ socio.estado }}</td>
+          <td>{{ socio.numeroSocio ?? '—' }}</td><td>{{ socio.dni ?? 'Sin DNI' }}</td><td>{{ socio.estado }}</td>
           <td>{{ socio.telefono || '—' }}</td><td>{{ socio.email || '—' }}</td>
           <td>{{ socio.direccion || '—' }}</td><td>{{ socio.mesesPagadosHistoricos }}</td>
           <td>{{ socio.mesesPendientesHistoricos }}</td></tr>
