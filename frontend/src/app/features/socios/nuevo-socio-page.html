@@ -10,11 +10,17 @@
     <p class="form-error panel-error">{{ mensajeError() }}</p>
   }
   <div class="form-grid">
-    <label><span>Nombre</span><input name="nuevoSocioNombre" placeholder="Ingresá el nombre" [(ngModel)]="form.nombre" required /></label>
-    <label><span>Apellido</span><input name="nuevoSocioApellido" placeholder="Ingresá el apellido" [(ngModel)]="form.apellido" required /></label>
+    <label><span>Tipo de participante</span><select name="nuevoSocioTipoPersona" [(ngModel)]="form.tipoPersona"><option value="PERSONA">Persona</option><option value="EMPRESA">Empresa / entidad</option></select></label>
+    @if (form.tipoPersona === 'EMPRESA') {
+      <label class="wide"><span>Razón social</span><input name="nuevoSocioRazonSocial" [(ngModel)]="form.razonSocial" required minlength="2" maxlength="200" /></label>
+    } @else {
+      <label><span>Nombre</span><input name="nuevoSocioNombre" [(ngModel)]="form.nombre" maxlength="50" /></label>
+      <label><span>Apellido</span><input name="nuevoSocioApellido" [(ngModel)]="form.apellido" maxlength="50" /></label>
+      <p class="help-text wide">Completá al menos nombre o apellido. Si el padrón está incompleto, dejá vacío el dato desconocido.</p>
+    }
     <label><span>DNI</span><input name="nuevoSocioDni" placeholder="Opcional" [(ngModel)]="form.dni" /></label>
     <label><span>Email</span><input type="email" name="nuevoSocioEmail" placeholder="Ingresá el email" [(ngModel)]="form.email" /></label>
-    <label><span>Fecha de nacimiento</span><input type="date" name="nuevoSocioFechaNacimiento" [(ngModel)]="form.fechaNacimiento" /></label>
+    @if (form.tipoPersona !== 'EMPRESA') { <label><span>Fecha de nacimiento</span><input type="date" name="nuevoSocioFechaNacimiento" [(ngModel)]="form.fechaNacimiento" /></label> }
     <label><span>Teléfono</span><input name="nuevoSocioTelefono" placeholder="Ingresá el teléfono" [(ngModel)]="form.telefono" /></label>
     <label class="wide"><span>Dirección</span><textarea name="nuevoSocioDireccion" placeholder="Ingresá la dirección" [(ngModel)]="form.direccion"></textarea></label>
     <label><span>Contacto de emergencia</span><input name="nuevoSocioEmergenciaNombre" [(ngModel)]="form.emergenciaNombre" /></label>

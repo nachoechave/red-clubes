@@ -46,7 +46,7 @@ public class ImportacionIntegralService {
                             int mesesOmitidos, List<ErrorFila> errores) {}
     private record Fila(int numero, String dni, String nombre, String apellido, Integer numeroSocio,
                         String telefono, String email, String direccion, String estado,
-                        LocalDate nacimiento, LocalDate alta, List<String> meses) {}
+                        LocalDate nacimiento, LocalDate alta, List<String> meses, IdentidadSocio identidad) {}
 
     @Transactional
     public Resultado procesar(Long clubId, String csv, int anio, boolean confirmar, Usuario actor) {
@@ -109,9 +109,10 @@ public class ImportacionIntegralService {
             try {
                 if(!nSocio.isBlank()) {numero=Integer.valueOf(nSocio);if(numero<1)throw new IllegalArgumentException();}
             } catch(Exception e) { errores.add(new ErrorFila(fila,"Número de socio inválido"));continue; }
-            if(!dni.matches("\\d{7,10}") || nombre.length()<2 || apellido.length()<2 ||
-                    nombre.length()>50 || apellido.length()>50) {
-                errores.add(new ErrorFila(fila,"DNI, nombre o apellido inválido"));continue;
+            IdentidadSocio identidad = IdentidadSocio.de(valor(row,indices,"tipo_persona"),
+                    valor(row,indices,"razon_social"),nombre,apellido);
+            if(!dni.matches("\\d{7,10}") || identidad.error()!=null) {
+                errores.add(new ErrorFila(fila,identidad.error()==null?"DNI inválido":identidad.error()));continue;
             }
             if(!dnis.add(dni) || (numero!=null && !numeros.add(numero))) {
                 errores.add(new ErrorFila(fila,"DNI o número de socio repetido en archivo"));continue;
@@ -146,7 +147,7 @@ public class ImportacionIntegralService {
                 errores.add(new ErrorFila(fila,"Contacto inválido"));continue;
             }
             filas.add(new Fila(fila,dni,nombre.trim(),apellido.trim(),numero,telefono,email,direccion,
-                    estado,nacimiento,alta,meses));
+                    estado,nacimiento,alta,meses,identidad));
             for(String mes:meses) {
                 if(mes.equals("PAGADO"))pagados++;
                 else if(mes.equals("PENDIENTE"))pendientes++;
@@ -173,8 +174,11 @@ public class ImportacionIntegralService {
                     !f.numeroSocio().equals(registrado.getNumeroSocio())) {
                 errores.add(new ErrorFila(f.numero(),"El número del socio existente no coincide"));
             }
-            if(registrado!=null && (!registrado.getNombre().equalsIgnoreCase(f.nombre()) ||
-                    !registrado.getApellido().equalsIgnoreCase(f.apellido()))) {
+            if(registrado!=null && (!registrado.getTipoPersona().equals(f.identidad().tipoPersona()) ||
+                    ("EMPRESA".equals(registrado.getTipoPersona())
+                            ? !registrado.getRazonSocial().equalsIgnoreCase(f.identidad().razonSocial())
+                            : !registrado.getNombre().equalsIgnoreCase(f.nombre()) ||
+                              !registrado.getApellido().equalsIgnoreCase(f.apellido())))) {
                 errores.add(new ErrorFila(f.numero(),"Nombre distinto del socio registrado; requiere revisión"));
             }
             if(registrado!=null) for(int mes=0;mes<12;mes++) {
@@ -206,6 +210,7 @@ public class ImportacionIntegralService {
                 socio.setEmail(f.email().isBlank()?null:f.email());
                 socio.setDireccion(f.direccion().isBlank()?null:f.direccion());
                 socio.setFechaNacimiento(f.nacimiento());
+                f.identidad().aplicar(socio);
                 socio.setFechaAlta(f.alta()==null?LocalDate.now():f.alta());
                 Integer numero=f.numeroSocio();
                 if(numero==null){while(reserved.contains(nextNumber))nextNumber++;numero=nextNumber++;reserved.add(numero);}
@@ -235,7 +240,7 @@ public class ImportacionIntegralService {
     public List<Historial> listarHistorial(Long clubId) {
         if(!clubes.existsById(clubId)) throw new IllegalArgumentException("Institución inexistente");
         return jdbc.query(
-            "SELECT s.id, s.dni, s.nombre, s.apellido, h.periodo, h.estado " +
+            "SELECT s.id, s.dni, CASE WHEN s.tipo_persona='EMPRESA' THEN s.razon_social ELSE s.nombre END, s.apellido, h.periodo, h.estado " +
             "FROM historial_cuota_importada h JOIN socio s ON s.id=h.socio_id AND s.club_id=h.club_id " +
             "WHERE h.club_id=? ORDER BY s.numero_socio, h.periodo",
             (rs, n) -> new Historial(rs.getLong(1),rs.getString(2),

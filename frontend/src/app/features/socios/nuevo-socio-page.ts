@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { ClubContextStore } from '../../core/club/club-context.store';
 import { SocioVista } from '../../core/models/gestion.models';
 import { SocioService } from './socio.service';
-import { crearSocioVacio, payloadSocio } from './socio-texto';
+import { crearSocioVacio, payloadSocio, errorIdentidad } from './socio-texto';
 
 @Component({
   selector: 'app-nuevo-socio-page',
@@ -43,8 +43,9 @@ export class NuevoSocioPage {
   protected guardar(): void {
     const clubId = this.club.clubActivoId();
     this.error.set('');
-    if (!clubId || !this.form.nombre.trim() || !this.form.apellido.trim()) {
-      this.error.set('Completá nombre y apellido para guardar el participante.');
+    const problema = errorIdentidad(this.form);
+    if (!clubId || problema) {
+      this.error.set(problema || 'Seleccioná una institución.');
       return;
     }
     if (this.guardando) {

@@ -43,6 +43,8 @@ export interface ImportacionSociosVista {
 }
 
 export interface SocioVista {
+  tipoPersona?: 'PERSONA' | 'EMPRESA';
+  razonSocial?: string | null;
   id: number;
   clubId: number;
   nombre: string;

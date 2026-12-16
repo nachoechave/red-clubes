@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 @Service
 public class SocioService {
@@ -46,7 +45,8 @@ public class SocioService {
         socio.setClub(club);
         aplicarCambios(socio, request.nombre(), request.apellido(), request.dni(), request.estado(),
                 request.telefono(), request.email(), request.fechaNacimiento(), request.direccion(),
-                request.emergenciaNombre(), request.emergenciaTelefono(), request.emergenciaRelacion());
+                request.emergenciaNombre(), request.emergenciaTelefono(), request.emergenciaRelacion(),
+                request.tipoPersona(), request.razonSocial());
         validarDniDisponible(clubId, request.dni(), null);
         completarFechaAlta(socio);
         completarNumeroSocio(clubId, socio);
@@ -67,9 +67,17 @@ public class SocioService {
             );
         }
 
-        String normalizado = contenidoCsv.replace("\r\n", "\n").replace('\r', '\n');
-        String[] lineas = normalizado.split("\n");
-        int cabeceraIndex = primeraLineaConContenido(lineas);
+        List<List<String>> registros;
+        try {
+            registros = ImportacionIntegralService.parsear(contenidoCsv);
+        } catch (IllegalArgumentException exception) {
+            return new ImportacionSociosResponse(false, 0, 0, List.of(),
+                    List.of(new ImportacionSociosError(0, "", exception.getMessage())));
+        }
+        int cabeceraIndex = -1;
+        for (int i = 0; i < registros.size(); i++) {
+            if (registros.get(i).stream().anyMatch(v -> !v.isBlank())) { cabeceraIndex = i; break; }
+        }
         if (cabeceraIndex < 0) {
             return new ImportacionSociosResponse(
                     false, 0, 0, List.of(),
@@ -77,9 +85,7 @@ public class SocioService {
             );
         }
 
-        String cabecera = quitarBom(lineas[cabeceraIndex]).trim();
-        String separador = cabecera.contains(";") ? ";" : ",";
-        String[] columnas = separarLinea(cabecera, separador);
+        String[] columnas = registros.get(cabeceraIndex).toArray(String[]::new);
         Map<String, Integer> indices = new HashMap<>();
         for (int i = 0; i < columnas.length; i++) {
             indices.put(columnas[i].trim().toLowerCase(Locale.ROOT), i);
@@ -116,17 +122,19 @@ public class SocioService {
         List<FilaSocioImportacion> filasValidas = new ArrayList<>();
         int totalFilas = 0;
 
-        for (int i = cabeceraIndex + 1; i < lineas.length; i++) {
-            String linea = lineas[i].trim();
-            if (linea.isBlank()) {
+        for (int i = cabeceraIndex + 1; i < registros.size(); i++) {
+            List<String> registro = registros.get(i);
+            if (registro.stream().allMatch(String::isBlank)) {
                 continue;
             }
             totalFilas++;
             int numeroFila = i + 1;
-            String[] valores = separarLinea(linea, separador);
+            String[] valores = registro.toArray(String[]::new);
 
             String nombre = valorColumna(valores, indices.get("nombre"));
             String apellido = valorColumna(valores, indices.get("apellido"));
+            IdentidadSocio identidad = IdentidadSocio.de(valorOpcional(valores, indices, "tipo_persona"),
+                    valorOpcional(valores, indices, "razon_social"), nombre, apellido);
             String dniOriginal = valorOpcional(valores, indices, "dni");
             String dni = dniOriginal.replaceAll("\\D", "");
             String telefono = valorOpcional(valores, indices, "telefono");
@@ -137,12 +145,8 @@ public class SocioService {
             String fechaAltaTexto = valorOpcional(valores, indices, "fecha_alta");
             String numeroSocioTexto = valorOpcional(valores, indices, "numero_socio");
 
-            if (nombre.length() < 2 || nombre.length() > 50) {
-                errores.add(new ImportacionSociosError(numeroFila, dni, "El nombre debe tener entre 2 y 50 caracteres"));
-                continue;
-            }
-            if (apellido.length() < 2 || apellido.length() > 50) {
-                errores.add(new ImportacionSociosError(numeroFila, dni, "El apellido debe tener entre 2 y 50 caracteres"));
+            if (identidad.error() != null) {
+                errores.add(new ImportacionSociosError(numeroFila, dni, identidad.error()));
                 continue;
             }
             if (!dniOriginal.isBlank() && !dni.matches("\\d{7,10}")) {
@@ -228,7 +232,8 @@ public class SocioService {
                     fechaAlta,
                     numeroSocioSolicitado,
                     direccion,
-                    estadoNormalizado
+                    estadoNormalizado,
+                    identidad
             ));
         }
 
@@ -270,6 +275,7 @@ public class SocioService {
             socio.setFechaAlta(fila.fechaAlta() == null ? LocalDate.now() : fila.fechaAlta());
             socio.setNumeroSocio(numeroSocio);
             socio.setDireccion(vacioANull(fila.direccion()));
+            fila.identidad().aplicar(socio);
 
             Socio guardado = socioRepository.save(socio);
             importados.add(new ImportacionSociosItemResponse(
@@ -299,7 +305,8 @@ public class SocioService {
         validarDniDisponible(clubId, request.dni(), id);
         aplicarCambios(socioExistente, request.nombre(), request.apellido(), request.dni(), request.estado(),
                 request.telefono(), request.email(), request.fechaNacimiento(), request.direccion(),
-                request.emergenciaNombre(), request.emergenciaTelefono(), request.emergenciaRelacion());
+                request.emergenciaNombre(), request.emergenciaTelefono(), request.emergenciaRelacion(),
+                request.tipoPersona(), request.razonSocial());
 
         Socio guardado = socioRepository.save(socioExistente);
         auditoriaService.registrar(actor, clubId, "MODIFICACION", "SOCIO", id, "Datos del socio actualizados");
@@ -342,10 +349,11 @@ public class SocioService {
             String direccion,
             String emergenciaNombre,
             String emergenciaTelefono,
-            String emergenciaRelacion
+            String emergenciaRelacion,
+            String tipoPersona,
+            String razonSocial
     ) {
-        socio.setNombre(nombre.trim());
-        socio.setApellido(apellido.trim());
+        IdentidadSocio identidad = IdentidadSocio.de(tipoPersona, razonSocial, nombre, apellido);
         socio.setDni(dni);
         socio.setEstado(estado);
         socio.setTelefono(telefono);
@@ -355,34 +363,14 @@ public class SocioService {
         socio.setEmergenciaNombre(emergenciaNombre);
         socio.setEmergenciaTelefono(emergenciaTelefono);
         socio.setEmergenciaRelacion(emergenciaRelacion);
-    }
-
-    private int primeraLineaConContenido(String[] lineas) {
-        for (int i = 0; i < lineas.length; i++) {
-            if (!lineas[i].isBlank()) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    private String quitarBom(String texto) {
-        return texto.startsWith("\uFEFF") ? texto.substring(1) : texto;
-    }
-
-    private String[] separarLinea(String linea, String separador) {
-        return linea.split(Pattern.quote(separador), -1);
+        identidad.aplicar(socio);
     }
 
     private String valorColumna(String[] valores, Integer indice) {
         if (indice == null || indice < 0 || indice >= valores.length) {
             return "";
         }
-        String valor = valores[indice].trim();
-        if (valor.length() >= 2 && valor.startsWith("\"") && valor.endsWith("\"")) {
-            valor = valor.substring(1, valor.length() - 1).trim();
-        }
-        return valor;
+        return valores[indice].trim();
     }
 
     private String valorOpcional(String[] valores, Map<String, Integer> indices, String nombre) {
@@ -431,7 +419,8 @@ public class SocioService {
             LocalDate fechaAlta,
             Integer numeroSocio,
             String direccion,
-            String estado
+            String estado,
+            IdentidadSocio identidad
     ) {
     }
 }
