@@ -62,37 +62,64 @@ describe('HoyComponent', () => {
     expect(reintentos).toBe(1);
   });
 
-  it('lista los pendientes y navega a su sección con el botón', async () => {
+  it('lista los pendientes, marca las solicitudes como aviso y navega a su sección', async () => {
     fixture.componentRef.setInput('pendientes', [pendiente('solicitudes', 3), pendiente('cuotas', 12)]);
     await actualizar();
-    const botones = Array.from(raiz().querySelectorAll('[aria-labelledby="hoy-pendientes-titulo"] .hoy-tarjeta .hoy-boton')) as HTMLButtonElement[];
+    const filas = Array.from(raiz().querySelectorAll('.hoy-pendiente'));
+    expect(filas.map((fila) => fila.querySelector('.hoy-numero')?.getAttribute('data-tono'))).toEqual(['aviso', 'alerta']);
+    const botones = filas.map((fila) => fila.querySelector('button') as HTMLButtonElement);
     expect(botones.map((boton) => boton.textContent?.trim())).toEqual(['Abrir solicitudes', 'Abrir cuotas']);
-    expect(botones[0].classList.contains('hoy-boton-lleno')).toBe(true);
-    expect(botones[1].classList.contains('hoy-boton-lleno')).toBe(false);
     const destinos: string[] = [];
     fixture.componentInstance.navegar.subscribe((seccion) => destinos.push(seccion));
     botones[1].click();
     expect(destinos).toEqual(['cuotas']);
   });
 
-  it('resalta el grupo que está en curso y emite el grupo elegido', async () => {
+  it('destaca la clase en curso y la marca en la agenda', async () => {
     fixture.componentRef.setInput('grupos', [grupo(1, 'pasado'), grupo(2, 'ahora'), grupo(3, 'despues')]);
     await actualizar();
-    const tarjetas = Array.from(raiz().querySelectorAll('.hoy-grilla-programa .hoy-tarjeta'));
-    expect(tarjetas.map((tarjeta) => tarjeta.querySelector('.hoy-etiqueta')?.textContent?.trim())).toEqual(['Terminó', 'Ahora', 'Después']);
-    expect(tarjetas[1].classList.contains('hoy-ahora')).toBe(true);
+    const destacado = raiz().querySelector('.hoy-destacado') as HTMLElement;
+    expect(destacado.querySelector('h3')?.textContent).toContain('Grupo 2');
+    expect(destacado.querySelector('.hoy-kicker')?.textContent?.trim()).toBe('En curso');
+    const clases = Array.from(raiz().querySelectorAll('.hoy-agenda .hoy-clase'));
+    expect(clases.map((clase) => clase.querySelector('.hoy-etiqueta')?.textContent?.trim())).toEqual(['Terminó', 'En curso', 'Más tarde']);
+    expect(clases[1].classList.contains('hoy-ahora')).toBe(true);
     const elegidos: number[] = [];
     fixture.componentInstance.abrirGrupo.subscribe((item) => elegidos.push(item.id));
-    (tarjetas[1].querySelector('button') as HTMLButtonElement).click();
-    expect(elegidos).toEqual([2]);
+    (destacado.querySelector('button') as HTMLButtonElement).click();
+    (clases[2].querySelector('button') as HTMLButtonElement).click();
+    expect(elegidos).toEqual([2, 3]);
   });
 
-  it('muestra el programa vacío y oculta la sección si el módulo no está disponible', async () => {
+  it('sin clase en curso destaca la próxima, y avisa cuando ya terminaron todas', async () => {
+    fixture.componentRef.setInput('ahora', new Date(2026, 11, 16, 10, 40));
+    fixture.componentRef.setInput('grupos', [grupo(1, 'pasado'), grupo(2, 'despues')]);
+    await actualizar();
+    expect(raiz().querySelector('.hoy-destacado h3')?.textContent).toContain('Grupo 2');
+    expect(raiz().querySelector('.hoy-destacado .hoy-kicker')?.textContent?.trim()).toBe('Más tarde, a las 12:00');
+    fixture.componentRef.setInput('grupos', [grupo(1, 'pasado')]);
+    await actualizar();
+    expect(raiz().querySelector('.hoy-destacado h3')?.textContent).toContain('Ya terminaron las clases de hoy');
+  });
+
+  it('muestra la fecha, los indicadores y los movimientos', async () => {
+    fixture.componentRef.setInput('ahora', new Date(2026, 11, 16, 9, 0));
+    fixture.componentRef.setInput('indicadores', [{ label: 'Socios activos', value: '128', change: '140 en total' }]);
+    fixture.componentRef.setInput('movimientos', [{ descripcion: 'Ana Ruiz pagó diciembre', momento: 'Reciente' }]);
+    await actualizar();
+    expect(raiz().querySelector('.hoy-fecha')?.textContent?.trim()).toBe('Miércoles 16 de diciembre');
+    expect(raiz().querySelector('.hoy-indicador strong')?.textContent?.trim()).toBe('128');
+    expect(raiz().querySelector('.hoy-movimiento')?.textContent).toContain('Ana Ruiz pagó diciembre');
+  });
+
+  it('muestra el programa vacío y oculta la agenda si el módulo no está disponible', async () => {
     await actualizar();
     expect(raiz().textContent).toContain('Hoy no hay grupos en el programa');
+    expect(raiz().querySelector('.hoy-destacado h3')?.textContent).toContain('Hoy no hay clases');
     fixture.componentRef.setInput('mostrarPrograma', false);
     await actualizar();
     expect(raiz().querySelector('#hoy-programa-titulo')).toBeNull();
+    expect(raiz().querySelector('.hoy-destacado')).toBeNull();
   });
 
   it('emite lo escrito al buscar y navega con los atajos', async () => {

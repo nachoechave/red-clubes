@@ -1,13 +1,17 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { filter } from 'rxjs';
-import { LucideCalendarDays, LucideCirclePercent, LucideTriangleAlert, LucideWalletCards } from '@lucide/angular';
 import { ClubContextStore } from '../../core/club/club-context.store';
 import { formatearImporte } from '../../core/format/importe';
-import { CuotaResumenSocio, CuotaVista, MedioPago, PagoVista } from '../../core/models/gestion.models';
+import { CuotaVista, MedioPago, PagoVista } from '../../core/models/gestion.models';
+import { POR_PAGINA, cuotaAdeudada, dniConPuntos, singular, totalPaginas } from '../socios/socios.logic';
 import { SociosStore } from '../socios/socios.store';
 import { CuotaService } from './cuota.service';
 import { CuotasStore } from './cuotas.store';
+import {
+  EstadoVisible, VistaCuotas, coincideVista, estadoDeCuota, mensajeGeneracion, periodoPorDefecto, periodoSiguiente, resumenCobranza,
+  textoPeriodo, vencimientoSugerido,
+} from './cuotas.logic';
 import { estadoMensualDeclarado, periodoActualHistorico } from './historial-declarado';
 import { PagoService } from './pago.service';
 
@@ -16,11 +20,13 @@ function periodoActualIso(): string {
   return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
 }
 
+const periodoDe = (cuota: CuotaVista) => cuota.periodo ?? cuota.mes;
+
 @Component({
   selector: 'app-cuotas-page',
-  imports: [FormsModule, LucideCalendarDays, LucideCirclePercent, LucideTriangleAlert, LucideWalletCards],
+  imports: [FormsModule],
   templateUrl: './cuotas-page.html',
-  styles: ':host { display: block; }',
+  styleUrls: ['../../ui/pantalla.css', './cuotas-page.css'],
 })
 export class CuotasPage {
   private readonly cuotaService = inject(CuotaService);
@@ -29,82 +35,85 @@ export class CuotasPage {
   private readonly cuotasStore = inject(CuotasStore);
 
   protected readonly socios = this.club.socios;
-  protected readonly dashboard = this.club.dashboard;
   protected readonly participantesLabel = this.club.participantesLabel;
   protected readonly nombreClubActivo = this.club.nombreClubActivo;
-  protected readonly deudaPorEstado = this.cuotasStore.deudaPorEstado;
-  protected readonly porcentajeCobranza = this.cuotasStore.porcentajeCobranza;
+  protected readonly participanteLabel = computed(() => singular(this.participantesLabel()));
+  protected readonly participanteTitulo = computed(() => this.participanteLabel().replace(/^./, (letra) => letra.toUpperCase()));
   /** Búsqueda compartida con Socios, Inscripciones y Deudores. */
   protected readonly busqueda = inject(SociosStore).busqueda;
   protected readonly participante = this.cuotasStore.participante;
   protected readonly formatearImporte = formatearImporte;
   protected readonly estadoMensualDeclarado = estadoMensualDeclarado;
   protected readonly periodoActualHistorico = periodoActualHistorico();
+  protected readonly textoPeriodo = textoPeriodo;
+  protected readonly dniConPuntos = dniConPuntos;
 
   // Datos para generar o crear cuotas.
   protected periodo = periodoActualIso();
   protected importe = 6500;
-  protected vencimiento = `${this.periodo}-10`;
+  protected vencimiento = vencimientoSugerido(this.periodo);
   protected medioPago: MedioPago = 'EFECTIVO';
 
-  protected readonly periodoFiltro = signal('TODOS');
-  protected readonly estadoFiltro = signal('TODOS');
+  /** '' = el período por defecto (el mes en curso, si tiene cuotas). */
+  protected readonly periodoFiltro = signal('');
+  protected readonly vista = signal<VistaCuotas>('TODAS');
   protected readonly mensaje = signal('');
   protected readonly error = signal('');
   protected readonly pagosPorCuota = signal<Partial<Record<number, PagoVista[]>>>({});
-  protected readonly pagosAbiertosDe = signal<number | null>(null);
+  /** La cuota con el panel abierto debajo: para cobrarla o para ver sus pagos. */
+  protected readonly abierta = signal<{ id: number; modo: 'cobrar' | 'pagos' } | null>(null);
+  protected readonly mostrarGenerar = signal(false);
+  protected readonly pagina = signal(1);
   /** Importe a registrar por cuota; si no se tocó, se propone el saldo pendiente. */
   protected pagoImportes: Record<number, number> = {};
   protected motivoAnulacion = '';
 
-  protected readonly cuotasFiltradas = computed(() => {
-    const socioId = this.participante();
-    const busqueda = this.busqueda().trim().toLowerCase();
-    const periodo = this.periodoFiltro();
-    const estado = this.estadoFiltro();
-    return this.club.cuotas().filter((cuota) => {
-      const coincideSocio = socioId === 'TODOS' || String(cuota.socioId) === socioId;
-      const coincidePeriodo = periodo === 'TODOS' || cuota.periodo === periodo || cuota.mes === periodo;
-      const coincideEstado = estado === 'TODOS' || cuota.estado === estado;
-      const texto = `${cuota.socioNombre} ${cuota.socioDni} ${cuota.mes} ${cuota.estado}`.toLowerCase();
-      return coincideSocio && coincidePeriodo && coincideEstado && (!busqueda || texto.includes(busqueda));
-    });
-  });
-
   protected readonly periodosCuotas = computed(() =>
-    Array.from(new Set(this.club.cuotas().map((cuota) => cuota.periodo ?? cuota.mes))).sort().reverse());
+    Array.from(new Set(this.club.cuotas().map(periodoDe))).sort().reverse());
 
-  protected readonly resumenSocios = computed(() => {
-    const busqueda = this.busqueda().trim().toLowerCase();
-    const cuotas = this.club.cuotas();
-    return this.club.socios()
-      .filter((socio) => !busqueda || `${socio.nombre} ${socio.apellido} ${socio.dni ?? ''} ${socio.telefono}`.toLowerCase().includes(busqueda))
-      .map((socio): CuotaResumenSocio => {
-        const cuotasSocio = cuotas.filter((cuota) => cuota.socioId === socio.id);
-        const pendientes = cuotasSocio.filter((cuota) => cuota.estado !== 'PAGADA').length;
-        const ultimaCuota = [...cuotasSocio].sort((a, b) => b.vencimiento.localeCompare(a.vencimiento))[0];
-        return {
-          socioId: socio.id,
-          socioNombre: `${socio.nombre} ${socio.apellido}`,
-          socioDni: socio.dni ?? '',
-          estado: pendientes === 0 ? 'AL_DIA' : 'NO_AL_DIA',
-          pendientes,
-          ultimoMes: ultimaCuota?.mes ?? 'Sin cuotas',
-        };
-      });
+  protected readonly periodoElegido = computed(() => this.periodoFiltro() || periodoPorDefecto(this.periodosCuotas()));
+
+  protected readonly nombreParticipante = computed(() => {
+    const id = this.participante();
+    const socio = id === 'TODOS' ? undefined : this.club.socios().find((item) => String(item.id) === id);
+    return socio ? `${socio.nombre} ${socio.apellido}` : null;
   });
 
-  // Declaraciones históricas (CSV): no tienen importe ni vencimiento y nunca suman a la deuda.
-  protected readonly resumenHistoricoPorSocio = computed(() => {
-    const mapa = new Map<number, { pagadas: number; pendientes: number; ultimoPeriodo: string | null }>();
-    for (const registro of this.club.historialIntegral()) {
-      const actual = mapa.get(registro.socioId) ?? { pagadas: 0, pendientes: 0, ultimoPeriodo: null };
-      if (registro.estado === 'PAGADO') actual.pagadas++;
-      if (registro.estado === 'PENDIENTE') actual.pendientes++;
-      if (actual.ultimoPeriodo === null || registro.periodo > actual.ultimoPeriodo) actual.ultimoPeriodo = registro.periodo;
-      mapa.set(registro.socioId, actual);
-    }
-    return mapa;
+  /** Las cuotas del período y del participante elegidos: de acá salen el resumen y los conteos. */
+  protected readonly delPeriodo = computed(() => {
+    const periodo = this.periodoElegido();
+    const socioId = this.participante();
+    return this.club.cuotas().filter((cuota) =>
+      (periodo === 'TODOS' || periodoDe(cuota) === periodo)
+      && (socioId === 'TODOS' || String(cuota.socioId) === socioId));
+  });
+
+  protected readonly resumen = computed(() => resumenCobranza(this.delPeriodo()));
+
+  protected readonly conteoVistas = computed(() => {
+    const cuotas = this.delPeriodo();
+    const contar = (vista: VistaCuotas) => cuotas.filter((cuota) => coincideVista(cuota, vista)).length;
+    return { TODAS: cuotas.length, SIN_PAGAR: contar('SIN_PAGAR'), VENCIDAS: contar('VENCIDAS'), PAGADAS: contar('PAGADAS'), ANULADAS: contar('ANULADAS') };
+  });
+
+  protected readonly cuotasFiltradas = computed(() => {
+    const busqueda = this.busqueda().trim().toLowerCase();
+    const sinPuntos = busqueda.replace(/\./g, '');
+    const vista = this.vista();
+    return this.delPeriodo()
+      .filter((cuota) => coincideVista(cuota, vista))
+      .filter((cuota) => {
+        const texto = `${cuota.socioNombre} ${cuota.socioDni} ${cuota.mes}`.toLowerCase();
+        return !busqueda || texto.includes(busqueda) || texto.includes(sinPuntos);
+      })
+      .sort((a, b) => a.socioNombre.localeCompare(b.socioNombre) || periodoDe(a).localeCompare(periodoDe(b)));
+  });
+
+  protected readonly paginas = computed(() => totalPaginas(this.cuotasFiltradas().length));
+  protected readonly paginaActual = computed(() => Math.min(this.pagina(), this.paginas()));
+  protected readonly visibles = computed(() => {
+    const desde = (this.paginaActual() - 1) * POR_PAGINA;
+    return this.cuotasFiltradas().slice(desde, desde + POR_PAGINA);
   });
 
   protected readonly historialFiltrado = computed(() => {
@@ -124,11 +133,78 @@ export class CuotasPage {
         this.mensaje.set('');
         this.error.set('');
         this.pagosPorCuota.set({});
-        this.pagosAbiertosDe.set(null);
+        this.abierta.set(null);
+        this.mostrarGenerar.set(false);
+        this.periodoFiltro.set('');
         this.pagoImportes = {};
         this.motivoAnulacion = '';
       });
     });
+    // Con otro filtro, la tabla vuelve a la primera página.
+    effect(() => {
+      this.cuotasFiltradas();
+      untracked(() => this.pagina.set(1));
+    });
+  }
+
+  protected estado(cuota: CuotaVista): EstadoVisible {
+    return estadoDeCuota(cuota);
+  }
+
+  protected adeudada(cuota: CuotaVista): boolean {
+    return cuotaAdeudada(cuota);
+  }
+
+  protected iniciales(nombre: string): string {
+    const partes = nombre.trim().split(/\s+/);
+    return `${partes[0]?.charAt(0) ?? ''}${partes[1]?.charAt(0) ?? ''}`.toUpperCase();
+  }
+
+  protected periodoDeCuota(cuota: CuotaVista): string {
+    const periodo = periodoDe(cuota);
+    const texto = textoPeriodo(periodo);
+    // Con un período elegido, el año sobra.
+    return this.periodoElegido() === 'TODOS' ? texto : texto.replace(/ \d{4}$/, '');
+  }
+
+  protected medioTexto(medio: string): string {
+    const textos: Record<string, string> = {
+      EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', TARJETA: 'Tarjeta', OTRO: 'Otro', MIGRACION: 'Migración', NET_PAGOS: 'Net Pagos',
+    };
+    return textos[medio] ?? medio;
+  }
+
+  protected elegirVista(vista: VistaCuotas): void {
+    this.vista.set(vista);
+  }
+
+  protected quitarParticipante(): void {
+    this.participante.set('TODOS');
+  }
+
+  protected irAPagina(pagina: number): void {
+    this.pagina.set(Math.max(1, Math.min(pagina, this.paginas())));
+  }
+
+  protected cobrar(cuota: CuotaVista): void {
+    this.limpiarAvisos();
+    const yaAbierta = this.abierta();
+    this.abierta.set(yaAbierta?.id === cuota.id && yaAbierta.modo === 'cobrar' ? null : { id: cuota.id, modo: 'cobrar' });
+  }
+
+  protected cerrarPanel(): void {
+    this.abierta.set(null);
+  }
+
+  protected abrirGenerar(): void {
+    this.limpiarAvisos();
+    if (!this.mostrarGenerar()) {
+      // Si el mes en curso ya tiene cuotas, se propone el siguiente.
+      const actual = periodoActualIso();
+      this.periodo = this.periodosCuotas().includes(actual) ? periodoSiguiente(actual) : actual;
+      this.actualizarVencimiento(this.periodo);
+    }
+    this.mostrarGenerar.update((abierto) => !abierto);
   }
 
   protected puedeOperarClubActual(): boolean {
@@ -137,30 +213,12 @@ export class CuotasPage {
 
   protected actualizarVencimiento(periodo: string): void {
     if (/^\d{4}-\d{2}$/.test(periodo)) {
-      this.vencimiento = `${periodo}-10`;
+      this.vencimiento = vencimientoSugerido(periodo);
     }
-  }
-
-  protected periodosHistoricosSinPago(socioId: number): { anteriores: number; actual: number; futuros: number } {
-    const actual = this.periodoActualHistorico;
-    const registros = this.club.historialIntegral().filter((item) => item.socioId === socioId && item.estado === 'PENDIENTE');
-    return {
-      anteriores: registros.filter((item) => item.periodo < actual).length,
-      actual: registros.filter((item) => item.periodo === actual).length,
-      futuros: registros.filter((item) => item.periodo > actual).length,
-    };
-  }
-
-  protected estadoCuotaVisible(cuota: CuotaVista): string {
-    return cuota.estado === 'PAGADA' ? 'Al día' : 'No al día';
   }
 
   protected importePago(cuota: CuotaVista): number {
     return this.pagoImportes[cuota.id] ?? cuota.saldoPendiente;
-  }
-
-  protected verMeses(socioId: number): void {
-    this.cuotasStore.verCuotasDe(socioId);
   }
 
   protected registrarPago(cuota: CuotaVista): void {
@@ -182,6 +240,7 @@ export class CuotasPage {
       next: () => {
         this.mensaje.set(importe < cuota.saldoPendiente ? 'Pago parcial registrado correctamente.' : 'Pago completo registrado correctamente.');
         delete this.pagoImportes[cuota.id];
+        this.abierta.set(null);
         this.club.recargar({ tipo: 'cuotas' });
       },
       error: (error) => this.error.set(error.error?.message ?? 'No se pudo registrar el pago.'),
@@ -197,7 +256,9 @@ export class CuotasPage {
     }
     this.cuotaService.generar(clubId, { periodo: this.periodo, importe: this.importe, vencimiento: this.vencimiento }).subscribe({
       next: (resultado) => {
-        this.mensaje.set(`Generación completa: ${resultado.creadas} creadas y ${resultado.omitidas} omitidas.`);
+        this.mensaje.set(mensajeGeneracion(resultado.creadas, resultado.omitidas, textoPeriodo(this.periodo)));
+        this.mostrarGenerar.set(false);
+        this.periodoFiltro.set(this.periodo);
         this.club.recargar({ tipo: 'cuotas' });
       },
       error: (error) => this.error.set(error.error?.message ?? 'No se pudieron generar las cuotas.'),
@@ -214,7 +275,9 @@ export class CuotasPage {
     }
     this.cuotaService.crear(clubId, { socioId, periodo: this.periodo, importe: this.importe, vencimiento: this.vencimiento }).subscribe({
       next: () => {
-        this.mensaje.set('Cuota individual creada correctamente.');
+        this.mensaje.set(`Cuota de ${textoPeriodo(this.periodo)} creada para ${this.nombreParticipante() ?? 'el participante'}.`);
+        this.mostrarGenerar.set(false);
+        this.periodoFiltro.set(this.periodo);
         this.club.recargar({ tipo: 'cuotas' });
       },
       error: (error) => this.error.set(error.error?.message ?? 'No se pudo crear la cuota.'),
@@ -222,8 +285,9 @@ export class CuotasPage {
   }
 
   protected verHistorialPagos(cuota: CuotaVista): void {
-    if (this.pagosAbiertosDe() === cuota.id) {
-      this.pagosAbiertosDe.set(null);
+    const yaAbierta = this.abierta();
+    if (yaAbierta?.id === cuota.id && yaAbierta.modo === 'pagos') {
+      this.abierta.set(null);
       return;
     }
     const clubId = this.club.clubActivoId();
@@ -233,7 +297,7 @@ export class CuotasPage {
     this.pagoService.listar(clubId, cuota.id).pipe(filter(() => this.club.clubActivoId() === clubId)).subscribe({
       next: (pagos) => {
         this.pagosPorCuota.update((actual) => ({ ...actual, [cuota.id]: pagos }));
-        this.pagosAbiertosDe.set(cuota.id);
+        this.abierta.set({ id: cuota.id, modo: 'pagos' });
       },
       error: (error) => this.error.set(error.error?.message ?? 'No se pudo cargar el historial de pagos.'),
     });
@@ -251,7 +315,7 @@ export class CuotasPage {
       next: () => {
         this.motivoAnulacion = '';
         this.mensaje.set('Pago anulado; la cuota volvió a estado pendiente o vencido.');
-        this.pagosAbiertosDe.set(null);
+        this.abierta.set(null);
         this.club.recargar({ tipo: 'cuotas' });
       },
       error: (error) => this.error.set(error.error?.message ?? 'No se pudo anular el pago.'),

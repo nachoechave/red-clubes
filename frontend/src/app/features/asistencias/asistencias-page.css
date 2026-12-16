@@ -1,0 +1,323 @@
+/* Asistencia: pensada para pasar lista en el celular. Colores y medidas de DESIGN.md. */
+:host {
+  position: relative;
+  display: block;
+  margin-bottom: 32px;
+  color: var(--color-text);
+}
+
+.asi-tarjeta {
+  max-width: 760px;
+  margin: 0 auto;
+  /* clip y no hidden: hidden la volvería el contenedor del pie fijo y el pie taparía la lista. */
+  overflow: clip;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Cabecera azul */
+.asi-cabeza {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 22px 20px;
+  background: var(--color-ink);
+  color: #fff;
+}
+
+.asi-volver {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--color-ink-accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.asi-volver:hover {
+  text-decoration: underline;
+}
+
+.asi-titulo {
+  margin: 0;
+  font: 600 26px/1.2 var(--font-display);
+  color: #fff;
+}
+
+.asi-detalle {
+  margin: 4px 0 0;
+  color: var(--color-ink-text);
+  font-size: 14px;
+}
+
+.asi-elegir {
+  display: flex;
+  gap: 10px;
+}
+
+.asi-elegir label {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.asi-elegir label > span {
+  color: var(--color-ink-muted);
+}
+
+.asi-elegir label:last-child {
+  flex: 0 0 160px;
+}
+
+.asi-elegir select,
+.asi-elegir input {
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-ink-line);
+  border-radius: 10px;
+  padding: 0 10px;
+  background: var(--color-ink-raised);
+  color: #fff;
+  font: 500 14px var(--font-interface);
+  color-scheme: dark;
+}
+
+.asi-cuenta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.asi-presentes {
+  margin: 0;
+  color: var(--color-ink-text);
+  font-size: 15px;
+}
+
+.asi-presentes strong {
+  color: #fff;
+  font: 600 30px var(--font-display);
+}
+
+.asi-todos {
+  min-height: 44px;
+  border: 1px solid #3a4b70;
+  border-radius: 10px;
+  padding: 0 14px;
+  background: transparent;
+  color: #fff;
+  font: 600 14px var(--font-interface);
+  cursor: pointer;
+}
+
+.asi-todos:hover:not(:disabled) {
+  border-color: var(--color-ink-accent);
+}
+
+.asi-todos:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Avisos */
+.asi-aviso {
+  margin: 16px 20px 0;
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.asi-mensaje {
+  margin: 16px 20px 0;
+}
+
+.asi-busqueda {
+  display: block;
+  margin: 14px 16px 0;
+}
+
+/* Lista */
+.asi-lista {
+  margin: 0;
+  padding: 4px 16px 8px;
+  list-style: none;
+}
+
+.asi-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  border-bottom: 1px solid var(--color-border);
+  padding: 8px 0;
+}
+
+.asi-fila:last-child {
+  border-bottom: 0;
+}
+
+.asi-fila .pt-avatar {
+  width: 40px;
+  height: 40px;
+}
+
+.asi-quien {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.asi-nombre {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asi-nota {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.asi-nota[data-tono='alerta'] {
+  color: var(--color-danger);
+}
+
+.asi-botones {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.asi-seg {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #d5dae1;
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: 700 14px var(--font-interface);
+  cursor: pointer;
+}
+
+.asi-seg:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+}
+
+.asi-seg:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.asi-seg[data-estado='PRESENTE'][aria-pressed='true'] {
+  border-color: var(--color-success);
+  background: var(--color-success);
+  color: #fff;
+}
+
+.asi-seg[data-estado='AUSENTE'][aria-pressed='true'] {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: #fff;
+}
+
+.asi-seg[data-estado='JUSTIFICADO'][aria-pressed='true'] {
+  border-color: var(--color-warning);
+  background: var(--color-warning);
+  color: #fff;
+}
+
+.asi-vacio {
+  margin: 0;
+  padding: 28px 20px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* Pie fijo con Guardar */
+.asi-pie {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--color-border);
+  padding: 14px 16px 18px;
+  background: var(--color-surface);
+}
+
+.asi-ayuda,
+.asi-ok {
+  margin: 0;
+  font-size: 13px;
+  text-align: center;
+}
+
+.asi-ok {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.asi-guardar {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-primary);
+  color: #fff;
+  font: 600 16px var(--font-interface);
+  cursor: pointer;
+}
+
+.asi-guardar:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.asi-guardar:disabled {
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+@media (max-width: 760px) {
+  :host {
+    margin: -16px -16px 0;
+  }
+
+  .asi-tarjeta {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .asi-cabeza {
+    padding: 16px 20px 18px;
+  }
+
+  .asi-titulo {
+    font-size: 24px;
+  }
+
+  /* Por encima de la barra de navegación inferior. */
+  .asi-pie {
+    bottom: calc(61px + env(safe-area-inset-bottom));
+  }
+}

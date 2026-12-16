@@ -3,7 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ClubContextStore, RecargaClub } from '../../core/club/club-context.store';
-import { ActividadVista, SocioVista } from '../../core/models/gestion.models';
+import { ActividadVista, CuotaVista, SocioVista } from '../../core/models/gestion.models';
+import { CuotasStore } from '../cuotas/cuotas.store';
 import { NuevoSocioPage } from './nuevo-socio-page';
 import { SociosPage } from './socios-page';
 import { SociosStore } from './socios.store';
@@ -134,5 +135,58 @@ describe('Socios', () => {
     req.flush(socio(77));
     expect(recargas).toEqual([{ tipo: 'todo', socioSeleccionadoId: 77 }]);
     expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/socios');
+  });
+
+  it('los chips filtran por estado, deuda y grupo, y la ficha lleva a pagar', () => {
+    club.socios.set([socio(1), socio(2), socio(3, { estado: 'INACTIVO' })]);
+    club.socioActividades.set({ 1: [grupo(9, 'Yoga')], 2: [], 3: [] });
+    club.cuotas.set([{ id: 1, socioId: 2, estado: 'VENCIDA', saldoPendiente: 5000, vencimiento: '2026-01-10', periodo: '2026-01' } as CuotaVista]);
+    club.cuotasCargadas.set(true);
+    const fixture = TestBed.createComponent(SociosPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance as any;
+    const ids = () => page.lista().map((s: SocioVista) => s.id);
+
+    expect(page.conteo()).toEqual({ activos: 2, inactivos: 1, conDeuda: 1, sinGrupo: 1 });
+    page.elegirVista('INACTIVOS');
+    expect(ids()).toEqual([3]);
+    page.elegirVista('DEUDA');
+    expect(ids()).toEqual([2]);
+    expect(page.vista()).toBe('DEUDA');
+    page.elegirVista('SIN_GRUPO');
+    expect(ids()).toEqual([2, 3]);
+    page.elegirVista('TODOS');
+    expect(ids()).toEqual([1, 2, 3]);
+
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.pt-etiqueta[data-tono=alerta]')?.textContent).toContain('Debe 1 cuota');
+    page.registrarPago(socio(2));
+    expect(TestBed.inject(CuotasStore).participante()).toBe('2');
+    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/cuotas');
+  });
+
+  it('pagina la tabla de a 25 y vuelve a la primera página al filtrar', () => {
+    club.socios.set(Array.from({ length: 30 }, (_, i) => socio(i + 1)));
+    const fixture = TestBed.createComponent(SociosPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance as any;
+    expect(page.visibles().length).toBe(25);
+    page.irAPagina(2);
+    expect(page.visibles().length).toBe(5);
+    expect(page.rango()).toEqual({ desde: 26, hasta: 30, total: 30 });
+    store.busqueda.set('Nombre1');
+    fixture.detectChanges();
+    expect(page.paginaActual()).toBe(1);
+  });
+
+  it('al cambiar grupos parte de los que ya tiene, aunque no se lo haya elegido', () => {
+    club.socios.set([socio(1)]);
+    club.socioActividades.set({ 1: [grupo(9, 'Yoga')] });
+    const fixture = TestBed.createComponent(SociosPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance as any;
+    page.cambiarGrupos(page.preview());
+    expect(store.gruposMarcados()).toEqual([9]);
+    expect(page.editandoGrupos()).toBe(true);
   });
 });

@@ -2,55 +2,112 @@ import { Component, HostListener, computed, effect, inject, signal, untracked } 
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
-import { LucideTriangleAlert, LucideUserPlus, LucideUsers } from '@lucide/angular';
 import { ClubContextStore } from '../../core/club/club-context.store';
 import { formatearImporte } from '../../core/format/importe';
 import { EstadoSocio, ImportacionSociosVista, ModuloClub, SocioVista } from '../../core/models/gestion.models';
+import { CuotasStore } from '../cuotas/cuotas.store';
 import { estadoMensualDeclarado } from '../cuotas/historial-declarado';
 import { InscripcionService } from '../inscripciones/inscripcion.service';
 import { ImportacionIntegralResultado, SocioService } from './socio.service';
 import { SociosStore } from './socios.store';
 import {
-  crearSocioVacio, payloadSocio, socioAltaTexto, socioEdadTexto, socioIniciales, socioNacimientoTexto, socioNumero,
+  crearSocioVacio, payloadSocio, socioAltaTexto, socioEdad, socioIniciales, socioNacimientoTexto, socioNumero,
 } from './socio-texto';
+import { CuentaSocio, POR_PAGINA, cuentaDelSocio, detalleDeuda, dniConPuntos, singular, totalPaginas } from './socios.logic';
 
 const CSV_MAXIMO = 1_000_000;
 
 @Component({
   selector: 'app-socios-page',
-  imports: [FormsModule, LucideTriangleAlert, LucideUserPlus, LucideUsers],
+  imports: [FormsModule],
   templateUrl: './socios-page.html',
-  styles: ':host { display: block; }',
+  styleUrls: ['../../ui/pantalla.css', './socios-page.css'],
 })
 export class SociosPage {
   private readonly router = inject(Router);
   private readonly socioService = inject(SocioService);
   private readonly inscripcionService = inject(InscripcionService);
   private readonly club = inject(ClubContextStore);
+  private readonly cuotasStore = inject(CuotasStore);
   protected readonly sociosStore = inject(SociosStore);
 
   protected readonly socios = this.club.socios;
   protected readonly actividades = this.club.actividades;
-  protected readonly dashboard = this.club.dashboard;
-  protected readonly sociosMorosos = this.club.sociosMorosos;
   protected readonly historialIntegral = this.club.historialIntegral;
   protected readonly participantesLabel = this.club.participantesLabel;
   protected readonly nombreClubActivo = this.club.nombreClubActivo;
-  protected readonly sociosRecientes = computed(() => this.club.dashboard()?.sociosRecientes ?? []);
+  protected readonly participanteLabel = computed(() => singular(this.participantesLabel()));
+  protected readonly participanteTitulo = computed(() => singular(this.participantesLabel()).replace(/^./, (letra) => letra.toUpperCase()));
 
   // Filtros compartidos con otras pantallas (ver SociosStore).
   protected readonly busqueda = this.sociosStore.busqueda;
-  protected readonly apellidoFiltro = this.sociosStore.apellidoFiltro;
   protected readonly estadoFiltro = this.sociosStore.estadoFiltro;
   protected readonly actividadFiltro = this.sociosStore.actividadFiltro;
   protected readonly edadFiltro = this.sociosStore.edadFiltro;
-  protected readonly filtrados = this.sociosStore.filtrados;
   protected readonly nombresDeGrupo = this.sociosStore.nombresDeGrupo;
   protected readonly preview = this.sociosStore.preview;
 
+  /** Filtros rápidos que solo usa esta pantalla, además del estado del store. */
+  protected readonly soloConDeuda = signal(false);
+  protected readonly soloSinGrupo = signal(false);
+  protected readonly pagina = signal(1);
+
+  /** Estado de cuenta de cada participante, calculado una vez por carga de cuotas. */
+  protected readonly cuentas = computed(() => {
+    const cuotas = this.club.cuotas();
+    const cargadas = this.club.cuotasCargadas();
+    return new Map(this.socios().map((socio) => [socio.id, cuentaDelSocio(socio.id, cuotas, cargadas)]));
+  });
+
+  protected readonly conteo = computed(() => {
+    const socios = this.socios();
+    const cuentas = this.cuentas();
+    const grupos = this.club.socioActividades();
+    const gruposCargados = Object.keys(grupos).length > 0;
+    return {
+      activos: socios.filter((socio) => socio.estado === 'ACTIVO').length,
+      inactivos: socios.filter((socio) => socio.estado === 'INACTIVO').length,
+      conDeuda: socios.filter((socio) => (cuentas.get(socio.id)?.adeudadas.length ?? 0) > 0).length,
+      sinGrupo: gruposCargados
+        ? socios.filter((socio) => socio.estado === 'ACTIVO' && (grupos[socio.id] ?? []).length === 0).length
+        : null,
+    };
+  });
+
+  /** La lista del store, más los filtros rápidos de esta pantalla. */
+  protected readonly lista = computed(() => {
+    const cuentas = this.cuentas();
+    const grupos = this.club.socioActividades();
+    return this.sociosStore.filtrados().filter((socio) =>
+      (!this.soloConDeuda() || (cuentas.get(socio.id)?.adeudadas.length ?? 0) > 0)
+      && (!this.soloSinGrupo() || (grupos[socio.id] ?? []).length === 0));
+  });
+
+  protected readonly paginas = computed(() => totalPaginas(this.lista().length));
+  protected readonly paginaActual = computed(() => Math.min(this.pagina(), this.paginas()));
+  protected readonly visibles = computed(() => {
+    const desde = (this.paginaActual() - 1) * POR_PAGINA;
+    return this.lista().slice(desde, desde + POR_PAGINA);
+  });
+  protected readonly rango = computed(() => {
+    const total = this.lista().length;
+    const desde = total === 0 ? 0 : (this.paginaActual() - 1) * POR_PAGINA + 1;
+    return { desde, hasta: Math.min(total, desde + POR_PAGINA - 1), total };
+  });
+
+  /** Qué chip está marcado. */
+  protected readonly vista = computed(() => this.soloConDeuda() ? 'DEUDA'
+    : this.soloSinGrupo() ? 'SIN_GRUPO'
+      : this.estadoFiltro() === 'ACTIVO' ? 'ACTIVOS'
+        : this.estadoFiltro() === 'INACTIVO' ? 'INACTIVOS' : 'TODOS');
+
+  protected readonly editandoGrupos = signal(false);
+  protected readonly mostrarImportacion = signal(false);
+  protected readonly detalleDeuda = detalleDeuda;
+  protected readonly dniConPuntos = dniConPuntos;
+
   protected readonly formatearImporte = formatearImporte;
   protected readonly iniciales = socioIniciales;
-  protected readonly edadTexto = socioEdadTexto;
   protected readonly nacimientoTexto = socioNacimientoTexto;
   protected readonly numero = socioNumero;
   protected readonly altaTexto = socioAltaTexto;
@@ -84,7 +141,16 @@ export class SociosPage {
         this.resultadoIntegral.set(null);
         this.archivoSociosImportacion.set(null);
         this.importacionSocios.set(null);
+        this.editandoGrupos.set(false);
+        this.pagina.set(1);
       });
+    });
+    // Con otro filtro, la tabla vuelve a la primera página.
+    effect(() => {
+      this.sociosStore.filtrados();
+      this.soloConDeuda();
+      this.soloSinGrupo();
+      untracked(() => this.pagina.set(1));
     });
   }
 
@@ -109,18 +175,52 @@ export class SociosPage {
 
   protected seleccionar(socio: SocioVista): void {
     this.sociosStore.seleccionar(socio);
+    this.editandoGrupos.set(false);
+    // En pantallas angostas la ficha queda debajo de la tabla: si no se ve, se la lleva a la vista.
+    const ficha = document.getElementById('socios-ficha');
+    if (ficha && ficha.getBoundingClientRect().top > window.innerHeight * 0.6) {
+      ficha.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   protected grupos(socio: SocioVista) {
     return this.sociosStore.gruposDe(socio);
   }
 
-  protected cuotaResumen(socio: SocioVista): { estado: string; importe: number } {
-    if (!this.club.cuotasCargadas()) {
-      return { estado: 'Cargando', importe: 0 };
-    }
-    const pendiente = this.club.cuotas().find((cuota) => cuota.socioId === socio.id && cuota.estado !== 'PAGADA');
-    return { estado: pendiente ? 'Moroso' : 'Al día', importe: pendiente?.saldoPendiente ?? 0 };
+  protected cuenta(socio: SocioVista): CuentaSocio {
+    return this.cuentas().get(socio.id) ?? cuentaDelSocio(socio.id, [], false);
+  }
+
+  /** "DNI 12.345.678 · 74 años", con lo que haya cargado. */
+  protected datosCortos(socio: SocioVista): string {
+    const edad = socioEdad(socio);
+    const dni = socio.dni ? `DNI ${dniConPuntos(socio.dni)}` : 'Sin DNI';
+    return edad === null ? dni : `${dni} · ${edad} ${edad === 1 ? 'año' : 'años'}`;
+  }
+
+  protected nombresDeGrupos(socio: SocioVista): string {
+    return this.grupos(socio).map((grupo) => grupo.nombre).join(', ');
+  }
+
+  protected elegirVista(vista: string): void {
+    this.soloConDeuda.set(vista === 'DEUDA');
+    this.soloSinGrupo.set(vista === 'SIN_GRUPO');
+    this.estadoFiltro.set(vista === 'ACTIVOS' ? 'ACTIVO' : vista === 'INACTIVOS' ? 'INACTIVO' : 'TODOS');
+  }
+
+  protected irAPagina(pagina: number): void {
+    this.pagina.set(Math.max(1, Math.min(pagina, this.paginas())));
+  }
+
+  /** Abre Cuotas con las cuotas de este participante. */
+  protected registrarPago(socio: SocioVista): void {
+    this.cuotasStore.participante.set(String(socio.id));
+    void this.router.navigateByUrl('/cuotas');
+  }
+
+  protected abrirImportacion(): void {
+    this.mostrarImportacion.set(true);
+    setTimeout(() => document.getElementById('socios-importacion')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
   protected grupoMarcado(actividadId: number): boolean {
@@ -129,6 +229,17 @@ export class SociosPage {
 
   protected marcarGrupo(actividadId: number, marcado: boolean): void {
     this.sociosStore.marcarGrupo(actividadId, marcado);
+  }
+
+  /** Parte de los grupos actuales: la ficha puede mostrar al primero de la lista sin que se lo haya elegido. */
+  protected cambiarGrupos(socio: SocioVista): void {
+    this.sociosStore.gruposMarcados.set(this.grupos(socio).map((actividad) => actividad.id));
+    this.editandoGrupos.set(true);
+  }
+
+  protected cancelarGrupos(socio: SocioVista): void {
+    this.sociosStore.gruposMarcados.set(this.grupos(socio).map((actividad) => actividad.id));
+    this.editandoGrupos.set(false);
   }
 
   protected guardarGrupos(socio: SocioVista): void {
@@ -140,6 +251,7 @@ export class SociosPage {
     this.inscripcionService.actualizarGrupos(clubId, socio.id, this.sociosStore.gruposMarcados()).subscribe({
       next: (actividades) => {
         this.sociosStore.guardarGruposDe(socio.id, actividades);
+        this.editandoGrupos.set(false);
         // Cambian los inscriptos de cada grupo.
         this.club.recargar({ tipo: 'grupos' });
       },

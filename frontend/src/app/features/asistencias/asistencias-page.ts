@@ -1,23 +1,27 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
-import { LucideCirclePercent, LucideUserRoundCheck, LucideUserX, LucideUsers } from '@lucide/angular';
+import { RouterLink } from '@angular/router';
+import { AuthSessionStore } from '../../core/auth/auth-session.store';
 import { ClubContextStore } from '../../core/club/club-context.store';
 import { AsistenciaVista, EstadoAsistencia } from '../../core/models/gestion.models';
 import { GruposStore } from '../actividades/grupos.store';
 import { esFechaDeClase, fechaActualIso } from '../actividades/horario';
+import { dniConPuntos, cuentaDelSocio } from '../socios/socios.logic';
 import { AsistenciaService } from './asistencia.service';
+import { fechaDeClase, textoGuardar } from './asistencias.logic';
 
 @Component({
   selector: 'app-asistencias-page',
-  imports: [FormsModule, LucideCirclePercent, LucideUserRoundCheck, LucideUserX, LucideUsers],
+  imports: [FormsModule, RouterLink],
   templateUrl: './asistencias-page.html',
-  styles: ':host { display: block; }',
+  styleUrls: ['../../ui/pantalla.css', './asistencias-page.css'],
 })
 export class AsistenciasPage {
   private readonly asistenciaService = inject(AsistenciaService);
   private readonly club = inject(ClubContextStore);
   private readonly grupos = inject(GruposStore);
+  private readonly sesion = inject(AuthSessionStore);
   private carga?: Subscription;
 
   protected readonly actividades = this.club.actividades;
@@ -30,7 +34,8 @@ export class AsistenciasPage {
 
   protected readonly asistencia = signal<AsistenciaVista[]>([]);
   protected readonly busqueda = signal('');
-  protected readonly estadoFiltro = signal('TODOS');
+  /** Socios que se marcaron en esta pantalla y todavía no se guardaron. */
+  protected readonly tocados = signal<ReadonlySet<number>>(new Set());
   protected readonly error = signal('');
   /** El error propio de la pantalla o, si no hay, el de la última carga de datos del club. */
   protected readonly mensajeError = computed(() => this.error() || this.club.errorCarga());
@@ -55,10 +60,20 @@ export class AsistenciasPage {
 
   protected readonly filtrada = computed(() => {
     const busqueda = this.busqueda().trim().toLowerCase();
-    const estado = this.estadoFiltro();
-    return this.asistencia().filter((item) => (estado === 'TODOS' || item.estado === estado)
-      && (!busqueda || `${item.socioNombre} ${item.socioDni} ${item.socioTelefono}`.toLowerCase().includes(busqueda)));
+    const sinPuntos = busqueda.replace(/\./g, '');
+    return this.asistencia().filter((item) => {
+      const texto = `${item.socioNombre} ${item.socioDni} ${item.socioTelefono}`.toLowerCase();
+      return !busqueda || texto.includes(busqueda) || texto.includes(sinPuntos);
+    });
   });
+  /** Sin registro guardado y sin tocar: el backend los trae como ausentes, pero nadie los marcó. */
+  protected readonly sinMarcar = computed(() => this.asistencia().filter((item) => !this.marcado(item)).length);
+  protected readonly textoGuardar = computed(() => textoGuardar(this.sinMarcar()));
+  protected readonly fechaTexto = computed(() => fechaDeClase(this.fecha()));
+  protected readonly hayCambios = computed(() => this.tocados().size > 0);
+  protected readonly dniConPuntos = dniConPuntos;
+  /** El inicio se llama "Hoy" salvo para el superusuario, que ve la red ("Inicio"). */
+  protected readonly volverTexto = computed(() => this.sesion.usuario()?.rol === 'SUPERUSUARIO' ? 'Inicio' : 'Hoy');
   protected readonly presentes = computed(() => this.contar('PRESENTE'));
   protected readonly ausentes = computed(() => this.contar('AUSENTE'));
   protected readonly justificadas = computed(() => this.contar('JUSTIFICADO'));
@@ -76,6 +91,13 @@ export class AsistenciasPage {
       const diaDeClase = this.esDiaDeClase();
       untracked(() => this.cargar(clubId, actividadId, fecha, diaDeClase));
     });
+    // Sin grupo elegido (se entró directo, no desde Hoy), se propone el primero con clase ese día.
+    effect(() => {
+      const delDia = this.actividadesDelDia();
+      if (this.actividadId() === null && delDia.length > 0) {
+        untracked(() => this.actividadId.set(delDia[0].id));
+      }
+    });
     inject(DestroyRef).onDestroy(() => this.carga?.unsubscribe());
   }
 
@@ -83,8 +105,40 @@ export class AsistenciasPage {
     this.actividadId.set(actividadId === null ? null : Number(actividadId));
   }
 
+  /** Tiene asistencia guardada o se la marcó en esta pantalla. */
+  protected marcado(item: AsistenciaVista): boolean {
+    return item.id !== null || this.tocados().has(item.socioId);
+  }
+
+  /** El botón de un estado se ve elegido solo si el socio ya está marcado. */
+  protected elegido(item: AsistenciaVista, estado: EstadoAsistencia): boolean {
+    return this.marcado(item) && item.estado === estado;
+  }
+
+  /** Lo que conviene saber de cada socio al pasar lista: si debe cuotas; si no, su DNI. */
+  protected nota(item: AsistenciaVista): { texto: string; tono: 'alerta' | 'normal' } {
+    if (this.club.moduloActivo('CUOTAS')) {
+      const cuenta = cuentaDelSocio(item.socioId, this.club.cuotas(), this.club.cuotasCargadas());
+      if (cuenta.tono === 'alerta') {
+        return { texto: cuenta.etiqueta, tono: 'alerta' };
+      }
+    }
+    return { texto: item.socioDni ? `DNI ${dniConPuntos(item.socioDni)}` : 'Sin DNI', tono: 'normal' };
+  }
+
+  protected iniciales(nombre: string): string {
+    const partes = nombre.trim().split(/\s+/);
+    return `${partes[0]?.charAt(0) ?? ''}${partes[1]?.charAt(0) ?? ''}`.toUpperCase();
+  }
+
+  protected cambiarFecha(fecha: string): void {
+    if (fecha) this.fecha.set(fecha);
+  }
+
   protected cambiarEstado(item: AsistenciaVista, estado: EstadoAsistencia): void {
     if (!this.puedeEditar()) return;
+    this.mensaje.set('');
+    this.tocados.update((actuales) => new Set(actuales).add(item.socioId));
     this.asistencia.update((lista) => lista.map((actual) => actual.socioId === item.socioId
       ? { ...actual, estado, presente: estado === 'PRESENTE' }
       : actual));
@@ -92,6 +146,8 @@ export class AsistenciasPage {
 
   protected marcarTodosPresentes(): void {
     if (!this.puedeEditar()) return;
+    this.mensaje.set('');
+    this.tocados.set(new Set(this.asistencia().map((item) => item.socioId)));
     this.asistencia.update((lista) => lista.map((item) => ({ ...item, estado: 'PRESENTE', presente: true })));
   }
 
@@ -105,7 +161,9 @@ export class AsistenciasPage {
     this.asistenciaService.guardar(clubId, actividadId, this.fecha(), payload).subscribe({
       next: (asistencia) => {
         this.asistencia.set(asistencia);
-        this.mensaje.set('Asistencia guardada.');
+        this.tocados.set(new Set());
+        const presentes = asistencia.filter((item) => item.estado === 'PRESENTE').length;
+        this.mensaje.set(`Asistencia guardada: ${presentes} de ${asistencia.length} presentes.`);
         this.club.recargar({ tipo: 'dashboard' });
       },
       error: (error) => this.error.set(error.error?.message ?? 'No se pudo guardar la asistencia.'),
@@ -119,6 +177,7 @@ export class AsistenciasPage {
   private cargar(clubId: number | null, actividadId: number | null, fecha: string, diaDeClase: boolean): void {
     this.carga?.unsubscribe();
     this.asistencia.set([]);
+    this.tocados.set(new Set());
     this.error.set('');
     this.mensaje.set('');
     if (!clubId || !actividadId || !diaDeClase) return;
