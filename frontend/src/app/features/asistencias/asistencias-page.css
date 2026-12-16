@@ -79,7 +79,7 @@
 }
 
 .asi-elegir select,
-.asi-elegir input {
+.asi-elegir ::ng-deep rc-fecha input {
   width: 100%;
   min-height: 42px;
   box-sizing: border-box;
@@ -90,6 +90,10 @@
   color: #fff;
   font: 500 14px var(--font-interface);
   color-scheme: dark;
+}
+
+.asi-elegir ::ng-deep .rc-fecha-boton {
+  color: #fff;
 }
 
 .asi-cuenta {

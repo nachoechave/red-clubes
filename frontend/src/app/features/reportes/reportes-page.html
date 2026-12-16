@@ -8,8 +8,8 @@
   </label>
 </div>
 <div class="filters" aria-label="Filtros de reportes">
-  <label class="select-label">Desde:<input type="date" [(ngModel)]="desde" /></label>
-  <label class="select-label">Hasta:<input type="date" [(ngModel)]="hasta" /></label>
+  <label class="select-label">Desde:<rc-fecha [(ngModel)]="desde" /></label>
+  <label class="select-label">Hasta:<rc-fecha [(ngModel)]="hasta" /></label>
   <label class="select-label">Grupo:
     <select [(ngModel)]="actividadId">
       <option value="TODAS">Todas</option>

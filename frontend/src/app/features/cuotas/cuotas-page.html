@@ -24,9 +24,9 @@
   <section id="cuo-generar" class="pt-tarjeta cuo-generar" aria-labelledby="cuo-generar-titulo">
     <h3 id="cuo-generar-titulo" class="cuo-subtitulo">Generar cuotas</h3>
     <div class="cuo-form">
-      <label><span>Mes</span><input type="month" [(ngModel)]="periodo" (ngModelChange)="actualizarVencimiento($event)" /></label>
+      <label><span>Mes</span><rc-mes [(ngModel)]="periodo" (ngModelChange)="actualizarVencimiento($event)" /></label>
       <label><span>Importe</span><input type="number" min="0.01" step="0.01" [(ngModel)]="importe" /></label>
-      <label><span>Vence el</span><input type="date" [(ngModel)]="vencimiento" /></label>
+      <label><span>Vence el</span><rc-fecha [(ngModel)]="vencimiento" /></label>
     </div>
     <p class="pt-suave cuo-ayuda">Se crea una cuota para cada {{ participanteLabel() }} activo. Si alguien ya tiene la de ese mes, se la saltea.</p>
     <div class="pt-fila-botones">

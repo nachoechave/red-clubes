@@ -1,5 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CampoFecha } from '../../ui/campo-fecha';
+import { CampoMes } from '../../ui/campo-mes';
 import { filter } from 'rxjs';
 import { ClubContextStore } from '../../core/club/club-context.store';
 import { formatearImporte } from '../../core/format/importe';
@@ -24,7 +26,7 @@ const periodoDe = (cuota: CuotaVista) => cuota.periodo ?? cuota.mes;
 
 @Component({
   selector: 'app-cuotas-page',
-  imports: [FormsModule],
+  imports: [FormsModule, CampoFecha, CampoMes],
   templateUrl: './cuotas-page.html',
   styleUrls: ['../../ui/pantalla.css', './cuotas-page.css'],
 })

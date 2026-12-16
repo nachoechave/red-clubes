@@ -1,5 +1,6 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CampoFecha } from '../../ui/campo-fecha';
 import { Subscription } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { AuthSessionStore } from '../../core/auth/auth-session.store';
@@ -13,7 +14,7 @@ import { fechaDeClase, textoGuardar } from './asistencias.logic';
 
 @Component({
   selector: 'app-asistencias-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, CampoFecha, RouterLink],
   templateUrl: './asistencias-page.html',
   styleUrls: ['../../ui/pantalla.css', './asistencias-page.css'],
 })

@@ -1,5 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { fechaActualIso } from '../actividades/horario';
+import { CampoFecha } from '../../ui/campo-fecha';
 import { Router } from '@angular/router';
 import { ClubContextStore } from '../../core/club/club-context.store';
 import { SocioVista } from '../../core/models/gestion.models';
@@ -8,11 +10,13 @@ import { crearSocioVacio, payloadSocio, errorIdentidad } from './socio-texto';
 
 @Component({
   selector: 'app-nuevo-socio-page',
-  imports: [FormsModule],
+  imports: [FormsModule, CampoFecha],
   templateUrl: './nuevo-socio-page.html',
   styles: ':host { display: block; }',
 })
 export class NuevoSocioPage {
+  /** Hoy en formato ISO, tope de la fecha de nacimiento. */
+  protected readonly hoy = fechaActualIso();
   private readonly router = inject(Router);
   private readonly socioService = inject(SocioService);
   private readonly club = inject(ClubContextStore);

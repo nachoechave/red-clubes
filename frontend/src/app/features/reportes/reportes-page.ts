@@ -1,5 +1,6 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CampoFecha } from '../../ui/campo-fecha';
 import { Subscription } from 'rxjs';
 import { LucideCalendarDays, LucideChartNoAxesColumnIncreasing, LucideUsers, LucideWalletCards } from '@lucide/angular';
 import { ClubContextStore } from '../../core/club/club-context.store';
@@ -11,7 +12,7 @@ type EstadoSocioFiltro = 'TODOS' | 'ACTIVO' | 'INACTIVO';
 
 @Component({
   selector: 'app-reportes-page',
-  imports: [FormsModule, LucideCalendarDays, LucideChartNoAxesColumnIncreasing, LucideUsers, LucideWalletCards],
+  imports: [FormsModule, CampoFecha, LucideCalendarDays, LucideChartNoAxesColumnIncreasing, LucideUsers, LucideWalletCards],
   templateUrl: './reportes-page.html',
   styles: ':host { display: block; }',
 })

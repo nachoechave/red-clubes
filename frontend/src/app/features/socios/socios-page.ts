@@ -1,5 +1,7 @@
 import { Component, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { fechaActualIso } from '../actividades/horario';
+import { CampoFecha } from '../../ui/campo-fecha';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ClubContextStore } from '../../core/club/club-context.store';
@@ -19,11 +21,13 @@ const CSV_MAXIMO = 1_000_000;
 
 @Component({
   selector: 'app-socios-page',
-  imports: [FormsModule],
+  imports: [FormsModule, CampoFecha],
   templateUrl: './socios-page.html',
   styleUrls: ['../../ui/pantalla.css', './socios-page.css'],
 })
 export class SociosPage {
+  /** Hoy en formato ISO, tope de la fecha de nacimiento. */
+  protected readonly hoy = fechaActualIso();
   private readonly router = inject(Router);
   private readonly socioService = inject(SocioService);
   private readonly inscripcionService = inject(InscripcionService);
