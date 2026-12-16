@@ -875,28 +875,6 @@ h3 {
   gap: 12px;
 }
 
-.preview-list {
-  margin: 0;
-}
-
-.preview-list div {
-  display: grid;
-  grid-template-columns: 100px 1fr;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid #edf1f5;
-}
-
-.preview-list dt,
-.preview-list dd {
-  font-size: 12px;
-}
-
-.preview-list dd {
-  text-align: right;
-  word-break: break-word;
-}
-
 /* Cambio de contraseña obligatorio: una sola tarjeta centrada. */
 .login-shell.password-shell {
   grid-template-columns: minmax(0, 1fr);

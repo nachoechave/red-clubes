@@ -1168,8 +1168,7 @@ tbody tr:hover {
   color: var(--color-primary-dark);
 }
 
-.filters,
-.attendance-filter-panel {
+.filters {
   gap: 12px;
   margin-bottom: 18px;
   padding: 16px;
@@ -1268,25 +1267,6 @@ tbody tr:hover {
 
 .danger-kpi > strong {
   color: var(--color-danger);
-}
-
-.attendance-toggle {
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--color-surface-subtle);
-}
-
-.attendance-toggle button {
-  min-height: 34px;
-  border-radius: 8px;
-}
-
-.attendance-toggle button.active {
-  background: var(--color-success);
-}
-
-.attendance-toggle.absent button.active {
-  background: var(--color-danger);
 }
 
 .reports-grid {
@@ -1576,10 +1556,6 @@ tbody tr:hover {
   .settings-nav > strong {
     grid-column: 1 / -1;
   }
-
-  .attendance-table-card table {
-    min-width: 720px;
-  }
 }
 
 /* Dashboard icon polish */
@@ -1647,56 +1623,6 @@ tbody tr:hover {
   grid-row: 3;
 }
 
-.attendance-metrics {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.attendance-metrics > .metric-card {
-  min-width: 0;
-  min-height: 160px;
-  grid-template-columns: 36px minmax(0, 1fr);
-  grid-template-rows: auto auto auto;
-  align-content: center;
-  align-items: center;
-  gap: 10px 12px;
-  padding: 20px;
-}
-
-.attendance-metrics > .metric-card > .material-metric-icon {
-  grid-column: 1;
-  grid-row: 1 / 4;
-  width: 32px;
-  height: 32px;
-  align-self: center;
-}
-
-.attendance-metrics > .metric-card > span:not(.material-metric-icon),
-.attendance-metrics > .metric-card > strong,
-.attendance-metrics > .metric-card > small {
-  grid-column: 2;
-  min-width: 0;
-  margin: 0;
-  text-align: left;
-}
-
-.attendance-metrics > .metric-card > span:not(.material-metric-icon) {
-  grid-row: 1;
-  font-size: 13px;
-}
-
-.attendance-metrics > .metric-card > strong {
-  grid-row: 2;
-  font-size: 30px;
-  line-height: 1.1;
-}
-
-.attendance-metrics > .metric-card > small {
-  grid-row: 3;
-  font-size: 12px;
-  line-height: 1.4;
-}
-
 .monthly-revenue-chart {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -1750,10 +1676,6 @@ tbody tr:hover {
 }
 
 @media (max-width: 1200px) {
-  .attendance-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .monthly-revenue-chart {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     row-gap: 24px;
@@ -1795,21 +1717,9 @@ tbody tr:hover {
   .civic-kpis .metric-summary > small {
     font-size: 11px;
   }
-
-  .attendance-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .attendance-metrics > .metric-card {
-    padding: 16px;
-  }
 }
 
 @media (max-width: 480px) {
-  .attendance-metrics {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .monthly-revenue-chart {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

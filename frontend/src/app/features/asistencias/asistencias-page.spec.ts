@@ -124,8 +124,38 @@ describe('Asistencias', () => {
     const req = http.expectOne({ method: 'POST', url: url('2026-12-15') });
     expect(req.request.body).toEqual([{ socioId: 1, estado: 'AUSENTE' }, { socioId: 2, estado: 'PRESENTE' }]);
     req.flush([fila(1), fila(2, 'PRESENTE')]);
-    expect(page.mensaje()).toBe('Asistencia guardada.');
+    expect(page.mensaje()).toBe('Asistencia guardada: 1 de 2 presentes.');
     expect(recargas).toEqual([{ tipo: 'dashboard' }]);
+  });
+
+  it('cuenta quiénes faltan marcar: lo ya guardado cuenta como marcado', () => {
+    store.actividades.set([grupo(1, '')]);
+    grupos.actividadAsistenciaId.set(1);
+    grupos.fechaAsistencia.set('2026-12-15');
+    const { fixture, page } = abrir();
+    http.expectOne(url('2026-12-15')).flush([fila(1), fila(2), { ...fila(3, 'PRESENTE'), id: 30 }]);
+    expect(page.sinMarcar()).toBe(2);
+    expect(page.textoGuardar()).toBe('Guardar (faltan 2 sin marcar)');
+    // Sin marcar, ningún botón se ve elegido aunque el backend lo traiga como ausente.
+    fixture.detectChanges();
+    const elegidos = () => fixture.nativeElement.querySelectorAll('.asi-seg[aria-pressed=true]').length;
+    expect(elegidos()).toBe(1);
+    page.cambiarEstado(page.asistencia()[0], 'AUSENTE');
+    fixture.detectChanges();
+    expect(page.textoGuardar()).toBe('Guardar (falta 1 sin marcar)');
+    expect(elegidos()).toBe(2);
+    page.marcarTodosPresentes();
+    expect(page.textoGuardar()).toBe('Guardar asistencia');
+  });
+
+  it('sin grupo elegido propone el primero que tiene clase ese día', () => {
+    store.actividades.set([grupo(1, 'Martes 10:00 hs'), grupo(2, 'Miércoles 10:00 hs')]);
+    grupos.actividadAsistenciaId.set(null);
+    grupos.fechaAsistencia.set('2026-12-16'); // miércoles
+    const { fixture } = abrir();
+    fixture.detectChanges();
+    expect(grupos.actividadAsistenciaId()).toBe(2);
+    http.expectOne(url('2026-12-16', 2)).flush([]);
   });
 
   it('"Tomar asistencia" lleva a quien opera el club a la próxima clase; a un profesor no le cambia la fecha', () => {
