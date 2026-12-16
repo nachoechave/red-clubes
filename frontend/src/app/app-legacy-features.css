@@ -527,6 +527,14 @@ dd {
   grid-column: span 3;
 }
 
+/* Con menos de 3 columnas, "span 3" crea columnas implícitas y la página
+   se desborda en horizontal: el panel ancho ocupa la fila completa. */
+@media (max-width: 1050px) {
+  .report-wide {
+    grid-column: 1 / -1;
+  }
+}
+
 .brand-mark {
   width: 38px;
   height: 38px;
