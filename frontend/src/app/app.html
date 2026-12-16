@@ -1,4 +1,4 @@
-@if (!loggedIn()) {
+@if (!loggedIn() || recuperacionVisible()) {
   <main class="login-shell">
     <section class="login-visual" aria-label="Costa de Ensenada">
       <div class="login-visual-content">
@@ -15,6 +15,9 @@
           <img class="brand-logo" src="/brand/red-clubes-logo.png" alt="Red Clubes" />
           <div><strong>Municipalidad de Ensenada</strong><span>Plataforma de gestión institucional</span></div>
         </div>
+        @if (recuperacionVisible()) {
+          <app-recuperacion [token]="recuperacionToken" (cerrar)="cerrarRecuperacion()" />
+        } @else {
         <p class="eyebrow">Acceso seguro</p>
         <h1>Bienvenido a Red Clubes</h1>
         <p class="login-intro">Ingresá tus credenciales para acceder al centro de gestión.</p>
@@ -44,6 +47,8 @@
             {{ loginLoading() ? 'Validando acceso...' : 'Ingresar a la plataforma' }}
           </button>
         </form>
+        <button type="button" class="secondary-action" (click)="recuperacionVisible.set(true)">Olvidé mi contraseña</button>
+        }
         <p class="login-support">Acceso exclusivo para personal autorizado y responsables de clubes.</p>
       </div>
     </section>
