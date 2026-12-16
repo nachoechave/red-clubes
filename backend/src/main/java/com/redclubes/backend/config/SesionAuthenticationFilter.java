@@ -37,7 +37,9 @@ public class SesionAuthenticationFilter extends OncePerRequestFilter {
                 || path.startsWith("/api/portal-bomberos/")
                 || ("POST".equals(request.getMethod()) && "/api/integraciones/netpagos/webhook".equals(path))
                 || "/api/health".equals(path)
-                || "/api/auth/login".equals(path);
+                || "/api/auth/login".equals(path)
+                || ("POST".equals(request.getMethod()) && ("/api/auth/recuperacion".equals(path)
+                    || "/api/auth/recuperacion/restablecer".equals(path)));
     }
 
     @Override

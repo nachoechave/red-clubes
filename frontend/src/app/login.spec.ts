@@ -12,7 +12,26 @@ describe('Ingreso por usuario o correo', () => {
     await TestBed.configureTestingModule({ imports: [App], providers: [provideRouter(routes),provideHttpClient(),provideHttpClientTesting()] }).compileComponents();
   });
 
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => { TestBed.inject(HttpTestingController).verify(); window.history.replaceState(null,'','/'); });
+
+  it('conserva el enlace de recuperación aunque el router navegue al ingreso', async () => {
+    const token='a'.repeat(43);
+    window.history.replaceState(null,'','/login#recuperar='+token);
+    const fixture=TestBed.createComponent(App); await fixture.whenStable();
+    expect(window.location.hash).toBe('');
+    expect((fixture.componentInstance as any).recuperacionToken).toBe(token);
+    expect(fixture.nativeElement.textContent).toContain('Elegí una nueva contraseña');
+    expect(fixture.nativeElement.querySelector('input[autocomplete="new-password"]')).not.toBeNull();
+  });
+
+  it('abre un enlace aunque la página de ingreso ya esté abierta', async () => {
+    const fixture=TestBed.createComponent(App); await fixture.whenStable();
+    const token='b'.repeat(43);
+    window.dispatchEvent(new HashChangeEvent('hashchange',{newURL:window.location.origin+'/login#recuperar='+token}));
+    await fixture.whenStable();
+    expect((fixture.componentInstance as any).recuperacionToken).toBe(token);
+    expect(fixture.nativeElement.textContent).toContain('Elegí una nueva contraseña');
+  });
 
   it('acepta admin y correos y los envía como identificador sin pedir DNI', async () => {
     const fixture=TestBed.createComponent(App);

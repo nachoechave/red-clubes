@@ -1,1 +1,4 @@
 2c90f42c4805fcca5ddc111d56c465503214c845:backend/src/test/java/com/redclubes/backend/netpagos/NetPagosIntegrationTests.java:generic-api-key:34
+
+# Falso positivo: contraseña ficticia de la prueba de enlace ya consumido; no es una API key.
+9b3c74b1c3e2bbc0ad264141625f868ba9860d1d:backend/src/test/java/com/redclubes/backend/usuarios/RecuperacionIntegrationTests.java:generic-api-key:64

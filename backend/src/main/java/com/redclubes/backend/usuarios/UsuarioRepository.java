@@ -13,6 +13,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Query("select u from Usuario u where u.rol = :rol order by u.id")
     java.util.List<Usuario> findByRolForUpdate(@Param("rol") RolUsuario rol);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from Usuario u where u.id = :id")
+    Optional<Usuario> findByIdForUpdate(@Param("id") Long id);
+
     Optional<Usuario> findByDni(String dni);
     Optional<Usuario> findByUsernameIgnoreCase(String username);
     Optional<Usuario> findByEmailIgnoreCase(String email);

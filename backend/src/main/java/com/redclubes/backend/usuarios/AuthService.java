@@ -12,6 +12,9 @@ import java.util.List;
 
 @Service
 public class AuthService {
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
 
     private final UsuarioRepository usuarioRepository;
     private final SesionUsuarioRepository sesionUsuarioRepository;
@@ -52,8 +55,10 @@ public class AuthService {
                     : usuarioRepository.findByUsernameIgnoreCase(identificador).orElse(null);
         // Usuario, correo y DNI de una cuenta comparten el mismo contador de intentos.
         String attemptKey = loginAttemptService.key(candidato==null ? "desconocido:"+identificador
-                : "cuenta:"+candidato.getId(), clientAddress);
+                : "cuenta:"+candidato.getId()+":"+candidato.getPasswordHash(), clientAddress);
         loginAttemptService.verifyAllowed(attemptKey);
+        // Serializa creación de sesiones con restablecimiento y refresca datos previamente leídos.
+        if (candidato != null) entityManager.refresh(candidato, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         Usuario usuario;
         try {
             // Siempre se ejecuta PBKDF2, aunque no exista el identificador.

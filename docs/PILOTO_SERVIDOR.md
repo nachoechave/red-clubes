@@ -175,7 +175,7 @@ HTTP debe redirigir 308 a HTTPS, certificado válido, TLS 1.2/1.3, headers CSP/H
 
 1. En .env privado: `BOOTSTRAP_SUPERUSER_ENABLED=true`, identificador sintético `9900000000` (diez dígitos, no DNI de una persona), password fuerte generado localmente y nombre de prueba. No usar passwords placeholder.
 2. `docker compose up -d --no-deps --force-recreate --wait backend`. Por HTTPS iniciar sesión, comprobar rol SUPERUSUARIO y cambiar contraseña inicial.
-3. Si el DNI ya existe, initializer retorna sin modificar rol, estado ni password. No es recuperación de cuenta. Usar otro identificador nuevo o recuperar mediante un superusuario válido; no resetear hashes manualmente.
+3. Si el DNI ya existe, initializer retorna sin modificar rol, estado ni password. No es recuperación de cuenta. Para recuperar una cuenta, configurar [recuperación por correo](RECUPERACION_ACCESO.md); no resetear hashes manualmente.
 4. `docker compose stop backend`. Cambiar enabled=false, **eliminar líneas DNI y PASSWORD** de .env (también limpiar variables exportadas del shell si se usaron).
 5. `docker compose up -d --no-deps --force-recreate --wait backend`. Esto elimina credenciales del entorno del nuevo contenedor. Comprobar por HTTPS login con nueva contraseña, sesión, logout y rechazo de contraseña inicial.
 6. Verificar de forma selectiva, sin mostrar valores: `docker compose exec -T backend sh -c 'test "$BOOTSTRAP_SUPERUSER_ENABLED" = false && test -z "$BOOTSTRAP_SUPERUSER_PASSWORD" && test -z "$BOOTSTRAP_SUPERUSER_DNI"'`.

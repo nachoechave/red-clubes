@@ -1,3 +1,4 @@
+import { RecuperacionComponent } from './core/auth/recuperacion.component';
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -53,6 +54,7 @@ const lucideIcons = [
   selector: 'app-root',
   imports: [
     CommonModule,
+    RecuperacionComponent,
     FormsModule,
     ReactiveFormsModule,
     RouterOutlet,
@@ -95,6 +97,18 @@ export class App {
     identificador: ['', [Validators.required, Validators.maxLength(254)]],
     password: ['', [Validators.required]],
   });
+  protected recuperacionToken = (() => {
+    if (typeof window === 'undefined') return '';
+    const params=new URLSearchParams(window.location.hash.slice(1));
+    const token=params.get('recuperar') ?? '';
+    if(params.has('recuperar')) window.history.replaceState(null,'',window.location.pathname+window.location.search);
+    return token;
+  })();
+  protected recuperacionVisible = signal(!!this.recuperacionToken);
+  protected cerrarRecuperacion(): void {
+    this.recuperacionToken=''; this.recuperacionVisible.set(false);
+    this.sessionStore.clear(); void this.router.navigate(['/login']);
+  }
   protected loginLoading = signal(false);
   protected loginError = signal('');
   protected passwordVisible = signal(false);
@@ -151,7 +165,14 @@ export class App {
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       takeUntilDestroyed(),
-    ).subscribe((event) => this.activarSeccionDesdeUrl(event.urlAfterRedirects));
+    ).subscribe((event) => {
+      const token=new URLSearchParams(event.urlAfterRedirects.split('#')[1] ?? '').get('recuperar');
+      if(token) {
+        this.recuperacionToken=token; this.recuperacionVisible.set(true);
+        void this.router.navigateByUrl(event.urlAfterRedirects.split('#')[0], {replaceUrl:true});
+      }
+      this.activarSeccionDesdeUrl(event.urlAfterRedirects);
+    });
     // Las pantallas separadas (Socios, Reportes...) piden recargas de datos del club por acá.
     this.club.recargas$.pipe(takeUntilDestroyed()).subscribe((recarga) => {
       if (recarga.tipo === 'grupos') {
@@ -173,6 +194,15 @@ export class App {
       }
     });
     this.restaurarSesion();
+  }
+
+  @HostListener('window:hashchange', ['$event'])
+  protected abrirEnlaceRecuperacion(event: HashChangeEvent): void {
+    const token=new URLSearchParams(new URL(event.newURL).hash.slice(1)).get('recuperar');
+    if (!token) return;
+    this.recuperacionToken=token;
+    this.recuperacionVisible.set(true);
+    window.history.replaceState(null,'',window.location.pathname+window.location.search);
   }
 
   @HostListener('document:keydown.escape')
