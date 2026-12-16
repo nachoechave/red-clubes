@@ -92,8 +92,8 @@ export class App {
   protected sidebarOpen = signal(true);
   protected userMenuOpen = signal(false);
   protected loginForm = this.formBuilder.nonNullable.group({
-    dni: ['', [Validators.required, Validators.pattern(/^\d{7,11}$/)]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
+    identificador: ['', [Validators.required, Validators.maxLength(254)]],
+    password: ['', [Validators.required]],
   });
   protected loginLoading = signal(false);
   protected loginError = signal('');
@@ -227,7 +227,7 @@ export class App {
     this.loginLoading.set(true);
 
     this.authService.login({
-      dni: credentials.dni,
+      identificador: credentials.identificador.trim(),
       password: credentials.password,
     }).pipe(finalize(() => this.loginLoading.set(false))).subscribe({
       next: (response) => {
@@ -237,7 +237,7 @@ export class App {
         this.cargarDatosIniciales(response.usuario);
       },
       error: (error) => {
-        this.loginError.set(error.status === 0 ? 'No se pudo conectar. Volvé a intentar en unos momentos.' : 'DNI o contraseña incorrectos.');
+        this.loginError.set(error.status === 0 ? 'No se pudo conectar. Volvé a intentar en unos momentos.' : 'Usuario, correo o contraseña incorrectos.');
       },
     });
   }

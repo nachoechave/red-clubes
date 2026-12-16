@@ -32,6 +32,9 @@
       <span>Actualiza como figura tu usuario en el sistema</span>
     </div>
     <form class="settings-form" (ngSubmit)="guardarPerfil()">
+      <label><span>Usuario de acceso</span><input name="perfilUsername" [(ngModel)]="perfilUsername" autocomplete="username" required minlength="3" maxlength="50" /></label>
+      <label><span>Correo electrónico de acceso (opcional)</span><input type="email" name="perfilEmail" [(ngModel)]="perfilEmail" autocomplete="email" maxlength="254" /></label>
+      <p class="help-text">Podés ingresar con tu usuario o con este correo y la misma contraseña.</p>
       <label>
         <span>Nombre</span>
         <input name="perfilNombre" [(ngModel)]="perfilNombre" />

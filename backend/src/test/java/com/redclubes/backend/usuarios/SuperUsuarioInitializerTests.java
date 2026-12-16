@@ -39,6 +39,7 @@ class SuperUsuarioInitializerTests {
         verify(usuarioRepository).save(captor.capture());
         Usuario usuario = captor.getValue();
         assertEquals("41131132", usuario.getDni());
+        assertEquals("admin", usuario.getUsername());
         assertEquals("hash-seguro", usuario.getPasswordHash());
         assertEquals(RolUsuario.SUPERUSUARIO, usuario.getRol());
         assertEquals(EstadoUsuario.ACTIVO, usuario.getEstado());

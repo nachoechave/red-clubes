@@ -144,7 +144,7 @@ class SecurityIntegrationTests {
                         .content("{\"dni\":\"\",\"password\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"))
-                .andExpect(jsonPath("$.fieldErrors.dni").exists())
+                .andExpect(jsonPath("$.fieldErrors.identificador").exists())
                 .andExpect(jsonPath("$.fieldErrors.password").exists());
     }
 

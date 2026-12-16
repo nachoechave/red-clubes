@@ -11,6 +11,8 @@ export interface ClubAsignado {
 }
 
 export interface UsuarioApp {
+  username?: string | null;
+  email?: string | null;
   id: number;
   dni: string;
   nombre: string;
@@ -22,7 +24,7 @@ export interface UsuarioApp {
 }
 
 export interface LoginRequest {
-  dni: string;
+  identificador: string;
   password: string;
 }
 

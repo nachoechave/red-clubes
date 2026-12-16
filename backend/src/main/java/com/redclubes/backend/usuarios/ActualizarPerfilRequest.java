@@ -10,6 +10,9 @@ public record ActualizarPerfilRequest(
 
         @NotBlank(message = "El apellido es obligatorio")
         @Size(min = 2, max = 50, message = "El apellido debe tener entre 2 y 50 caracteres")
-        String apellido
+        String apellido,
+        @Size(max = 50) String username,
+        @Size(max = 254) String email
 ) {
+    public ActualizarPerfilRequest(String nombre,String apellido) { this(nombre,apellido,null,null); }
 }

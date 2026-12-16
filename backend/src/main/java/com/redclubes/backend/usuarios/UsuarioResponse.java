@@ -10,7 +10,9 @@ public record UsuarioResponse(
         RolUsuario rol,
         EstadoUsuario estado,
         boolean debeCambiarPassword,
-        List<ClubAsignadoResponse> clubes
+        List<ClubAsignadoResponse> clubes,
+        String username,
+        String email
 ) {
     public static UsuarioResponse desde(Usuario usuario) {
         return desde(usuario, List.of(), List.of());
@@ -29,7 +31,9 @@ public record UsuarioResponse(
                 usuario.getRol(),
                 usuario.getEstado(),
                 usuario.isDebeCambiarPassword(),
-                clubes.stream().map(club -> ClubAsignadoResponse.desde(club, actividades)).toList()
+                clubes.stream().map(club -> ClubAsignadoResponse.desde(club, actividades)).toList(),
+                usuario.getUsername(),
+                usuario.getEmail()
         );
     }
 }
