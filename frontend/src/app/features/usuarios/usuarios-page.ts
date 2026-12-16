@@ -36,6 +36,9 @@ export class UsuariosPage {
   protected readonly rolVisible = rolVisible;
 
   protected readonly usuarios = signal<UsuarioApp[]>([]);
+  protected readonly mostrarInactivos = signal(false);
+  protected readonly usuariosVisibles = computed(() => this.usuarios()
+    .filter(usuario => this.mostrarInactivos() || usuario.estado === 'ACTIVO'));
   protected readonly error = signal('');
   protected nuevoUsuario: NuevoUsuario = this.usuarioVacio();
 
@@ -86,8 +89,13 @@ export class UsuariosPage {
     this.error.set('');
     this.usuarioService.desactivar(id).subscribe({
       next: (usuario) => this.reemplazar(usuario),
-      error: () => this.error.set('No se pudo desactivar el usuario.'),
+      error: (error) => this.error.set(error.error?.message ?? 'No se pudo desactivar el usuario.'),
     });
+  }
+
+  protected puedeDesactivar(usuario: UsuarioApp): boolean {
+    return usuario.estado === 'ACTIVO' && usuario.id !== this.sesion.usuario()?.id
+      && (usuario.rol !== 'SUPERUSUARIO' || this.esSuperusuario());
   }
 
   protected activar(id: number): void {
