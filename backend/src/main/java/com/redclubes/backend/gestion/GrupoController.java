@@ -53,6 +53,14 @@ public class GrupoController {
         return gestion.listarActividadesDeSocio(clubId, socioId);
     }
 
+    /** Grupos de todos los participantes del club en un solo pedido. */
+    @GetMapping("/grupos-por-socio")
+    public List<GruposDeSocioResponse> inscripcionesDelClub(@RequestHeader("Authorization") String authorization,
+            @PathVariable Long clubId) {
+        auth.exigirOperadorDeClub(authorization, clubId);
+        return gestion.listarActividadesPorSocio(clubId);
+    }
+
     @PutMapping("/socios/{socioId}/grupos")
     public List<ActividadResponse> inscribir(@RequestHeader("Authorization") String authorization,
             @PathVariable Long clubId, @PathVariable Long socioId, @Valid @RequestBody InscripcionesRequest request) {

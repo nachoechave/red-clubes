@@ -1,5 +1,5 @@
 <div class="heading"><div><h2>Solicitudes de inscripción</h2><p>Revisá los datos antes de dar de alta a un socio.</p></div><button type="button" (click)="cargar(0)" [disabled]="cargando() || guardando()">Actualizar</button></div>
-<div class="filters" role="group" aria-label="Estado de las solicitudes">
+<div class="estado-filtros" role="group" aria-label="Estado de las solicitudes">
   @for (filtro of estados; track filtro.valor) {
     <button type="button" [attr.aria-pressed]="estado() === filtro.valor" (click)="filtrar(filtro.valor)" [disabled]="guardando()">{{ filtro.texto }}</button>
   }

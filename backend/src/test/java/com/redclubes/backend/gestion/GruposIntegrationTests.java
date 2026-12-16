@@ -231,6 +231,58 @@ class GruposIntegrationTests {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test void gruposPorSocioDevuelveElClubEnUnPedidoIgualQueElEndpointIndividual() throws Exception {
+        long categoria = crear(a, TipoGrupo.CATEGORIA_DEPORTIVA, false);
+        long taller = crear(a, TipoGrupo.TALLER, false);
+        mvc.perform(put(base(a) + "/socios/" + persona.getId() + "/grupos").header("Authorization", "Bearer admin")
+                .contentType(APPLICATION_JSON).content("{\"grupoIds\":[" + categoria + "," + taller + "]}"))
+                .andExpect(status().isOk());
+        Socio otra = new Socio(null, "Ana", "Diaz", "40111333", "ACTIVO");
+        otra.setClub(a);
+        otra = socios.saveAndFlush(otra);
+        mvc.perform(put(base(a) + "/socios/" + otra.getId() + "/grupos").header("Authorization", "Bearer admin")
+                .contentType(APPLICATION_JSON).content("{\"grupoIds\":[" + taller + "]}"))
+                .andExpect(status().isOk());
+        Socio sinGrupos = new Socio(null, "Luis", "Gomez", "40111444", "ACTIVO");
+        sinGrupos.setClub(a);
+        socios.saveAndFlush(sinGrupos);
+
+        var todos = json.readTree(mvc.perform(get(base(a) + "/grupos-por-socio").header("Authorization", "Bearer operador"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals(2, todos.size(), "solo aparecen socios con grupos activos");
+        for (var entrada : todos) {
+            long socioId = entrada.get("socioId").asLong();
+            var individual = json.readTree(mvc.perform(get(base(a) + "/socios/" + socioId + "/grupos")
+                    .header("Authorization", "Bearer operador")).andReturn().getResponse().getContentAsString());
+            var esperado = new java.util.HashSet<String>();
+            individual.forEach(grupo -> esperado.add(grupo.toString()));
+            var obtenido = new java.util.HashSet<String>();
+            entrada.get("grupos").forEach(grupo -> obtenido.add(grupo.toString()));
+            assertFalse(esperado.isEmpty());
+            assertEquals(esperado, obtenido, "mismos grupos e inscriptos que el endpoint por socio");
+        }
+    }
+
+    @Test void gruposPorSocioExigeOperadorDelClub() throws Exception {
+        mvc.perform(get(base(a) + "/grupos-por-socio").header("Authorization", "Bearer profesor"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(base(b) + "/grupos-por-socio").header("Authorization", "Bearer operador"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test void reasignaUnProfesorConservandoElClubQueYaTenia() throws Exception {
+        // Antes los borrados quedaban en cola y el alta del mismo club chocaba con la restricción única (409).
+        long grupoB = crear(b, TipoGrupo.TALLER, true);
+        mvc.perform(put("/api/usuarios/" + profesor.getId() + "/asignaciones").header("Authorization", "Bearer super")
+                .contentType(APPLICATION_JSON).content("{\"asignaciones\":["
+                        + "{\"clubId\":" + a.getId() + ",\"rolClub\":\"PROFESOR\",\"actividadIds\":[]},"
+                        + "{\"clubId\":" + b.getId() + ",\"rolClub\":\"PROFESOR\",\"actividadIds\":[" + grupoB + "]}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.clubes.length()").value(2));
+        assertEquals(2, asignaciones.findByUsuarioId(profesor.getId()).size());
+        assertEquals(1, asignacionesGrupo.findByUsuarioIdAndClubId(profesor.getId(), b.getId()).size());
+    }
+
     private String base(Club club) { return "/api/clubes/" + club.getId(); }
     private String payload(TipoGrupo tipo, boolean asistencia) {
         return "{\"nombre\":\"" + tipo + "\",\"tipo\":\"" + tipo + "\",\"asistenciaHabilitada\":" + asistencia + "}";

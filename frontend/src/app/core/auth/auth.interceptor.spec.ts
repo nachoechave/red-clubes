@@ -55,6 +55,19 @@ describe('authInterceptor', () => {
     expect(session.usuario()).toBeNull();
   });
 
+  it('keeps the session when the current password is wrong', () => {
+    session.token.set('valid-token');
+    const http = TestBed.inject(HttpClient);
+
+    http.post('/api/auth/cambiar-password', {}).subscribe({ error: () => undefined });
+    httpTesting.expectOne('/api/auth/cambiar-password').flush(
+      { status: 401, error: 'INVALID_CREDENTIALS', message: 'DNI o contrasena incorrectos' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+
+    expect(session.token()).toBe('valid-token');
+  });
+
   it('publishes a centralized message after a forbidden API response', () => {
     const http = TestBed.inject(HttpClient);
     const errors = TestBed.inject(ApiErrorStore);

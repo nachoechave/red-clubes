@@ -1,0 +1,29 @@
+<div class="page-head row">
+  <div>
+    <h2>Nuevo participante</h2>
+    <p>Completá los datos del nuevo participante para {{ nombreClubActivo() }}</p>
+  </div>
+  <div class="breadcrumbs">Inicio / {{ participantesLabel() }} / Nuevo</div>
+</div>
+<form class="member-form" (ngSubmit)="guardar()">
+  @if (mensajeError()) {
+    <p class="form-error panel-error">{{ mensajeError() }}</p>
+  }
+  <div class="form-grid">
+    <label><span>Nombre</span><input name="nuevoSocioNombre" placeholder="Ingresá el nombre" [(ngModel)]="form.nombre" required /></label>
+    <label><span>Apellido</span><input name="nuevoSocioApellido" placeholder="Ingresá el apellido" [(ngModel)]="form.apellido" required /></label>
+    <label><span>DNI</span><input name="nuevoSocioDni" placeholder="Ingresá el DNI" [(ngModel)]="form.dni" required /></label>
+    <label><span>Email</span><input type="email" name="nuevoSocioEmail" placeholder="Ingresá el email" [(ngModel)]="form.email" /></label>
+    <label><span>Fecha de nacimiento</span><input type="date" name="nuevoSocioFechaNacimiento" [(ngModel)]="form.fechaNacimiento" /></label>
+    <label><span>Teléfono</span><input name="nuevoSocioTelefono" placeholder="Ingresá el teléfono" [(ngModel)]="form.telefono" /></label>
+    <label class="wide"><span>Dirección</span><textarea name="nuevoSocioDireccion" placeholder="Ingresá la dirección" [(ngModel)]="form.direccion"></textarea></label>
+    <label><span>Contacto de emergencia</span><input name="nuevoSocioEmergenciaNombre" [(ngModel)]="form.emergenciaNombre" /></label>
+    <label><span>Teléfono de emergencia</span><input name="nuevoSocioEmergenciaTelefono" [(ngModel)]="form.emergenciaTelefono" /></label>
+    <label><span>Relación</span><input name="nuevoSocioEmergenciaRelacion" [(ngModel)]="form.emergenciaRelacion" /></label>
+    <label><span>Estado</span><select name="nuevoSocioEstado" [(ngModel)]="form.estado"><option value="ACTIVO">ACTIVO</option><option value="INACTIVO">INACTIVO</option></select></label>
+  </div>
+  <div class="form-actions">
+    <button class="secondary-action" type="button" (click)="cancelar()">Cancelar</button>
+    <button class="primary-action compact" type="submit">Guardar participante</button>
+  </div>
+</form>
