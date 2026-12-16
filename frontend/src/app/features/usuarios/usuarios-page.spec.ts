@@ -49,6 +49,33 @@ describe('Usuarios', () => {
     http.expectNone((req) => req.url.includes('/grupos'));
   });
 
+  it('permite desactivar otro superusuario, protege al actual y oculta inactivos', () => {
+    const otro = usuario(3, { rol: 'SUPERUSUARIO' });
+    const inactivo = usuario(4, { estado: 'INACTIVO' });
+    const { fixture, page, html } = abrir([superusuario, otro, inactivo]);
+    fixture.detectChanges();
+    const filas = () => Array.from(html.querySelectorAll('tbody tr'));
+    expect(filas().length).toBe(2);
+    expect(filas()[0].textContent).not.toContain('Desactivar');
+    expect(filas()[1].textContent).toContain('Desactivar');
+    (filas()[1].querySelector('.danger') as HTMLButtonElement).click();
+    http.expectOne({ method: 'DELETE', url: '/api/usuarios/3' }).flush({ ...otro, estado: 'INACTIVO' });
+    fixture.detectChanges();
+    expect(filas().length).toBe(1);
+    expect(filas()[0].textContent).toContain(superusuario.nombre);
+    page.mostrarInactivos.set(true);
+    fixture.detectChanges();
+    expect(filas().length).toBe(3);
+    expect(filas()[1].textContent).toContain('Activar');
+  });
+
+  it('un administrador local no obtiene el botón para desactivar superusuarios', () => {
+    TestBed.inject(AuthSessionStore).setUser(usuario(9, { rol: 'ADMINISTRADOR' }));
+    const { fixture, html } = abrir([superusuario]);
+    fixture.detectChanges();
+    expect(html.querySelector('tbody .danger')).toBeNull();
+  });
+
   it('crea un usuario con el club activo y el rol de club que corresponde', () => {
     const { fixture, page } = abrir();
     store.clubActivoId.set(2);

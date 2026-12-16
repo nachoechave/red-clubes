@@ -24,6 +24,7 @@ public class UsuarioService {
     private final ActividadRepository actividadRepository;
     private final PasswordService passwordService;
     private final AuditoriaService auditoriaService;
+    private final SesionUsuarioRepository sesionUsuarioRepository;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
@@ -32,7 +33,8 @@ public class UsuarioService {
             ClubRepository clubRepository,
             ActividadRepository actividadRepository,
             PasswordService passwordService,
-            AuditoriaService auditoriaService
+            AuditoriaService auditoriaService,
+            SesionUsuarioRepository sesionUsuarioRepository
     ) {
         this.usuarioRepository = usuarioRepository;
         this.usuarioClubRepository = usuarioClubRepository;
@@ -41,6 +43,7 @@ public class UsuarioService {
         this.actividadRepository = actividadRepository;
         this.passwordService = passwordService;
         this.auditoriaService = auditoriaService;
+        this.sesionUsuarioRepository = sesionUsuarioRepository;
     }
 
     public List<UsuarioResponse> listarUsuarios(Usuario usuarioAutenticado) {
@@ -105,23 +108,46 @@ public class UsuarioService {
         return usuarioResponse(usuario);
     }
 
+    @Transactional
     public UsuarioResponse desactivarUsuario(Long id, Usuario usuarioAutenticado) {
+        if (usuarioAutenticado == null) throw new AccesoDenegadoException();
+        if (id.equals(usuarioAutenticado.getId())) {
+            throw new IllegalArgumentException("No podés desactivar tu propia cuenta");
+        }
+        List<Usuario> superusuarios = List.of();
+        if (usuarioAutenticado.getRol() == RolUsuario.SUPERUSUARIO) {
+            // Serializar bajas entre superusuarios y volver a verificar al actor bajo bloqueo.
+            // Si otro administrador ya lo desactivó, una petición iniciada antes no puede continuar.
+            superusuarios = usuarioRepository.findByRolForUpdate(RolUsuario.SUPERUSUARIO);
+            boolean actorActivo = superusuarios.stream().anyMatch(u -> u.getId().equals(usuarioAutenticado.getId())
+                    && u.getEstado() == EstadoUsuario.ACTIVO);
+            if (!actorActivo) throw new AccesoDenegadoException();
+        }
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new UsuarioNoEncontradoException(id));
 
         if (usuario.getRol() == RolUsuario.SUPERUSUARIO) {
-            throw new IllegalArgumentException("No se puede desactivar el superusuario");
+            if (usuarioAutenticado.getRol() != RolUsuario.SUPERUSUARIO) throw new AccesoDenegadoException();
+            if (usuario.getEstado() == EstadoUsuario.ACTIVO && superusuarios.stream()
+                    .filter(u -> u.getEstado() == EstadoUsuario.ACTIVO).count() <= 1) {
+                throw new IllegalArgumentException("Debe quedar al menos un superusuario activo");
+            }
         }
 
         exigirControlTotalSobreUsuario(usuarioAutenticado, usuario);
 
         usuario.setEstado(EstadoUsuario.INACTIVO);
         Usuario usuarioGuardado = usuarioRepository.save(usuario);
+        sesionUsuarioRepository.deleteByUsuarioId(id);
         auditarPorClub(usuarioAutenticado, usuarioGuardado, "BAJA", "Usuario desactivado", clubesDeUsuario(usuario));
         return usuarioResponse(usuarioGuardado);
     }
 
+    @Transactional
     public UsuarioResponse activarUsuario(Long id, Usuario usuarioAutenticado) {
+        if (usuarioAutenticado == null || usuarioAutenticado.getRol() != RolUsuario.SUPERUSUARIO) {
+            throw new AccesoDenegadoException();
+        }
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new UsuarioNoEncontradoException(id));
 

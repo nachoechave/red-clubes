@@ -54,13 +54,18 @@
   </div>
 </form>
 
+<label class="checkbox-line">
+  <input type="checkbox" [ngModel]="mostrarInactivos()" (ngModelChange)="mostrarInactivos.set($event)" />
+  <span>Mostrar usuarios inactivos</span>
+</label>
+
 <div class="table-card users-table">
   <table>
     <thead>
       <tr><th>DNI</th><th>Nombre</th><th>Rol global</th><th>Clubes</th><th>Estado</th><th>Seguridad</th><th>Acciones</th></tr>
     </thead>
     <tbody>
-      @for (usuario of usuarios(); track usuario.id) {
+      @for (usuario of usuariosVisibles(); track usuario.id) {
         <tr>
           <td>{{ usuario.dni }}</td>
           <td>{{ usuario.nombre }} {{ usuario.apellido }}</td>
@@ -80,10 +85,10 @@
             @if (usuario.rol !== 'SUPERUSUARIO' && usuario.rol !== 'CONSULTOR_GLOBAL') {
               <button class="secondary-action compact" type="button" (click)="editarAsignaciones(usuario)">Asignar</button>
             }
-            @if (usuario.rol !== 'SUPERUSUARIO' && usuario.estado === 'ACTIVO') {
+            @if (puedeDesactivar(usuario)) {
               <button class="danger" type="button" (click)="desactivar(usuario.id)">Desactivar</button>
             }
-            @if (esSuperusuario() && usuario.rol !== 'SUPERUSUARIO' && usuario.estado === 'INACTIVO') {
+            @if (esSuperusuario() && usuario.estado === 'INACTIVO') {
               <button class="primary-action compact" type="button" (click)="activar(usuario.id)">Activar</button>
             }
           </td>

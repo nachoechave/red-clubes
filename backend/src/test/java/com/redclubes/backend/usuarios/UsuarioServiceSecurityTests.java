@@ -26,6 +26,7 @@ class UsuarioServiceSecurityTests {
     @Mock private ActividadRepository actividadRepository;
     @Mock private PasswordService passwordService;
     @Mock private AuditoriaService auditoriaService;
+    @Mock private SesionUsuarioRepository sesionUsuarioRepository;
 
     @Test
     void administradorDelClubANoPuedeCrearUsuarioEnClubB() {
@@ -41,7 +42,7 @@ class UsuarioServiceSecurityTests {
         when(usuarioClubRepository.findByUsuarioIdAndClubId(10L, 2L)).thenReturn(Optional.empty());
 
         UsuarioService service = new UsuarioService(usuarioRepository, usuarioClubRepository,
-                usuarioActividadRepository, clubRepository, actividadRepository, passwordService, auditoriaService);
+                usuarioActividadRepository, clubRepository, actividadRepository, passwordService, auditoriaService, sesionUsuarioRepository);
 
         assertThrows(AccesoDenegadoException.class, () -> service.crearUsuario(request, administrador));
         verify(usuarioRepository, never()).save(org.mockito.ArgumentMatchers.any());
@@ -60,7 +61,7 @@ class UsuarioServiceSecurityTests {
         when(usuarioRepository.existsByDni("87654322")).thenReturn(false);
 
         UsuarioService service = new UsuarioService(usuarioRepository, usuarioClubRepository,
-                usuarioActividadRepository, clubRepository, actividadRepository, passwordService, auditoriaService);
+                usuarioActividadRepository, clubRepository, actividadRepository, passwordService, auditoriaService, sesionUsuarioRepository);
 
         assertThrows(IllegalArgumentException.class, () -> service.crearUsuario(request, superusuario));
         verify(usuarioRepository, never()).save(org.mockito.ArgumentMatchers.any());
