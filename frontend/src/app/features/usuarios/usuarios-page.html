@@ -1,0 +1,151 @@
+<div class="page-head row">
+  <div>
+    <p class="eyebrow">Administración y seguridad</p>
+    <h2>Usuarios y roles</h2>
+    <p>Administra quienes pueden acceder a la plataforma y su alcance institucional.</p>
+  </div>
+  <button class="secondary-action" type="button" (click)="cargar()">Actualizar</button>
+</div>
+
+@if (error()) {
+  <p class="form-error panel-error">{{ error() }}</p>
+}
+
+<form class="member-form user-create-form" (ngSubmit)="crear()">
+  <div class="form-grid users-form-grid">
+    <label><span>DNI</span><input name="dniUsuario" placeholder="DNI del usuario" [(ngModel)]="nuevoUsuario.dni" /></label>
+    <label><span>Nombre</span><input name="nombreUsuario" placeholder="Nombre" [(ngModel)]="nuevoUsuario.nombre" /></label>
+    <label><span>Apellido</span><input name="apellidoUsuario" placeholder="Apellido" [(ngModel)]="nuevoUsuario.apellido" /></label>
+    <label>
+      <span>Rol</span>
+      <select name="rolUsuario" [ngModel]="nuevoUsuario.rol" (ngModelChange)="cambiarRolNuevo($event)">
+        <option value="PROFESOR">Profesor</option>
+        <option value="OPERADOR">Operador</option>
+        @if (esSuperusuario()) {
+          <option value="ADMINISTRADOR">Administrador</option>
+          <option value="SUPERUSUARIO">Superusuario</option>
+          <option value="CONSULTOR_GLOBAL">Consultor global (solo lectura)</option>
+        }
+      </select>
+    </label>
+    @if (nuevoUsuario.rol !== 'SUPERUSUARIO' && nuevoUsuario.rol !== 'CONSULTOR_GLOBAL') {
+      <label>
+        <span>Club</span>
+        <select name="clubUsuario" [(ngModel)]="nuevoUsuario.clubId">
+          @for (club of clubesDisponibles(); track club.clubId) {
+            <option [ngValue]="club.clubId">{{ club.clubNombre }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Rol en club</span>
+        <select name="rolClubUsuario" [(ngModel)]="nuevoUsuario.rolClub" disabled>
+          <option value="PROFESOR">Profesor</option>
+          <option value="OPERADOR">Operador</option>
+          <option value="ADMINISTRADOR">Administrador</option>
+        </select>
+      </label>
+    }
+    <label><span>Contraseña inicial</span><input name="passwordInicial" type="password" placeholder="Mínimo 6 caracteres" [(ngModel)]="nuevoUsuario.passwordInicial" /></label>
+  </div>
+  <div class="form-actions">
+    <span class="help-text">El usuario deberia cambiar esta contraseña en su primer ingreso.</span>
+    <button class="primary-action compact" type="submit">Crear usuario</button>
+  </div>
+</form>
+
+<div class="table-card users-table">
+  <table>
+    <thead>
+      <tr><th>DNI</th><th>Nombre</th><th>Rol global</th><th>Clubes</th><th>Estado</th><th>Seguridad</th><th>Acciones</th></tr>
+    </thead>
+    <tbody>
+      @for (usuario of usuarios(); track usuario.id) {
+        <tr>
+          <td>{{ usuario.dni }}</td>
+          <td>{{ usuario.nombre }} {{ usuario.apellido }}</td>
+          <td>{{ rolVisible(usuario.rol) }}</td>
+          <td>
+            @if (usuario.rol === 'SUPERUSUARIO' || usuario.rol === 'CONSULTOR_GLOBAL') {
+              Todos los clubes
+            } @else {
+              @for (club of usuario.clubes; track club.clubId) {
+                <span class="club-chip">{{ club.clubNombre }} · {{ club.rol }}</span>
+              }
+            }
+          </td>
+          <td><span class="badge" [class.inactive]="usuario.estado === 'INACTIVO'">{{ usuario.estado }}</span></td>
+          <td>{{ usuario.debeCambiarPassword ? 'Debe cambiar contraseña' : 'Actualizada' }}</td>
+          <td class="actions">
+            @if (usuario.rol !== 'SUPERUSUARIO' && usuario.rol !== 'CONSULTOR_GLOBAL') {
+              <button class="secondary-action compact" type="button" (click)="editarAsignaciones(usuario)">Asignar</button>
+            }
+            @if (usuario.rol !== 'SUPERUSUARIO' && usuario.estado === 'ACTIVO') {
+              <button class="danger" type="button" (click)="desactivar(usuario.id)">Desactivar</button>
+            }
+            @if (esSuperusuario() && usuario.rol !== 'SUPERUSUARIO' && usuario.estado === 'INACTIVO') {
+              <button class="primary-action compact" type="button" (click)="activar(usuario.id)">Activar</button>
+            }
+          </td>
+        </tr>
+        @if (editandoAsignaciones()?.id === usuario.id) {
+          <tr class="assignment-row">
+            <td colspan="7">
+              <div class="assignment-panel">
+                <div class="assignment-head">
+                  <strong>Clubes y talleres asignados</strong>
+                  <button class="secondary-action compact" type="button" (click)="agregarAsignacion()">Agregar club</button>
+                </div>
+                @for (asignacion of asignacionesForm; track $index) {
+                  <div class="assignment-item">
+                    <label>
+                      <span>Club</span>
+                      <select [ngModel]="asignacion.clubId" (ngModelChange)="cambiarClubAsignacion($index, $event)">
+                        @for (club of clubesDisponibles(); track club.clubId) {
+                          <option [ngValue]="club.clubId">{{ club.clubNombre }}</option>
+                        }
+                      </select>
+                    </label>
+                    <label>
+                      <span>Rol en club</span>
+                      <select [(ngModel)]="asignacion.rolClub" disabled>
+                        <option value="PROFESOR">Profesor</option>
+                        <option value="OPERADOR">Operador</option>
+                        @if (esSuperusuario()) {
+                          <option value="ADMINISTRADOR">Administrador</option>
+                        }
+                      </select>
+                    </label>
+                    @if (asignacion.rolClub === 'PROFESOR') {
+                      <div class="assignment-workshops">
+                        @for (actividad of actividadesDeAsignacion(asignacion.clubId); track actividad.id) {
+                          <label class="checkbox-line">
+                            <input
+                              type="checkbox"
+                              [checked]="actividadAsignada(asignacion, actividad.id)"
+                              (change)="toggleActividadAsignacion($index, actividad.id, $any($event.target).checked)"
+                            />
+                            <span>{{ actividad.nombre }}</span>
+                          </label>
+                        } @empty {
+                          <span class="help-text">Sin talleres cargados en este club.</span>
+                        }
+                      </div>
+                    } @else {
+                      <span class="help-text">Los administradores acceden a todos los talleres del club.</span>
+                    }
+                    <button class="danger compact" type="button" (click)="quitarAsignacion($index)">Quitar</button>
+                  </div>
+                }
+                <div class="form-actions">
+                  <button class="secondary-action compact" type="button" (click)="cancelarAsignaciones()">Cancelar</button>
+                  <button class="primary-action compact" type="button" (click)="guardarAsignaciones()">Guardar asignaciones</button>
+                </div>
+              </div>
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>

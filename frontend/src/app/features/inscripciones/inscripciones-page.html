@@ -1,0 +1,32 @@
+<div class="page-head row">
+  <div>
+    <p class="eyebrow">Gestión operativa</p>
+    <h2>Inscripciones</h2>
+    <p>Seguimiento de {{ participantesLabel().toLowerCase() }} vinculados a grupos de {{ nombreClubActivo() }}.</p>
+  </div>
+  <button class="primary-action compact" type="button" (click)="irASocios()">Gestionar desde {{ participantesLabel().toLowerCase() }}</button>
+</div>
+<div class="filters enrollment-filters">
+  <label class="search-field"><span>Buscar participante</span><input type="search" placeholder="Nombre, DNI o teléfono" [(ngModel)]="busqueda" /></label>
+  <label><span>Grupo</span><select [(ngModel)]="actividadFiltro"><option value="TODAS">Todos los grupos</option>@for (actividad of nombresDeGrupo(); track actividad) { <option [value]="actividad">{{ actividad }}</option> }</select></label>
+  <label><span>Estado del participante</span><select [(ngModel)]="estadoFiltro"><option value="TODOS">Todos</option><option value="ACTIVO">Activo</option><option value="INACTIVO">Inactivo</option></select></label>
+</div>
+<div class="table-card enrollment-table">
+  <div class="table-toolbar"><div><strong>{{ filtrados().length }} {{ participantesLabel().toLowerCase() }}</strong><span>Las inscripciones actuales son asignaciones directas participante–grupo.</span></div></div>
+  <table>
+    <thead><tr><th>Participante</th><th>DNI</th><th>Grupos con inscripción</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+      @for (socio of filtrados(); track socio.id) {
+        <tr>
+          <td><span class="table-person"><span class="member-photo small">{{ iniciales(socio) }}</span><strong>{{ socio.nombre }} {{ socio.apellido }}</strong></span></td>
+          <td>{{ socio.dni }}</td>
+          <td><div class="activity-chip-list">@for (actividad of grupos(socio); track actividad.nombre) { <span class="club-chip">{{ actividad.nombre }}</span> } @empty { <span class="muted-cell-inline">Sin grupos</span> }</div></td>
+          <td><span class="badge" [class.inactive]="socio.estado === 'INACTIVO'">{{ socio.estado }}</span></td>
+          <td><button class="secondary-action compact" type="button" (click)="gestionar(socio)">Gestionar inscripción</button></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="5" class="empty-cell">No hay inscripciones para los filtros seleccionados.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>

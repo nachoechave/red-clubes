@@ -1,0 +1,93 @@
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Preferencias</p>
+    <h2>Configuración</h2>
+    <p>Administra tu cuenta y las opciones actualmente soportadas.</p>
+  </div>
+</div>
+
+@if (esAdministradorClubActual()) {
+  <form class="panel member-form" (ngSubmit)="guardarClub()">
+    <h3>Módulos de {{ nombreClubActivo() }}</h3>
+    <div class="form-grid">
+      @for (modulo of opcionesModulos; track modulo.id) {
+        <label class="checkbox-line"><input type="checkbox" [name]="'modulo' + modulo.id" [ngModel]="modulos.includes(modulo.id)" (ngModelChange)="alternarModulo(modulo.id, $event)" /><span>{{ modulo.nombre }}</span></label>
+      }
+      <label><span>Nombre de los participantes</span><select name="nombreParticipantes" [(ngModel)]="participantes"><option value="SOCIOS">{{ participantesLabel() }}</option><option value="JUGADORES">Jugadores</option><option value="ALUMNOS">Alumnos</option><option value="PARTICIPANTES">Participantes</option></select></label>
+    </div>
+    <p>{{ clubMensaje() }}</p><button class="primary-action" type="submit">Guardar configuración del club</button>
+  </form>
+}
+<div class="settings-layout">
+  <aside class="settings-nav" aria-label="Categorías de configuración">
+    <strong>Configuración</strong>
+    <a href="#datos-personales" class="active">General</a>
+    <a href="#seguridad">Seguridad</a>
+  </aside>
+  <div class="settings-grid">
+  <article class="panel settings-profile">
+    <span id="datos-personales"></span>
+    <div class="panel-title">
+      <h3>Datos personales</h3>
+      <span>Actualiza como figura tu usuario en el sistema</span>
+    </div>
+    <form class="settings-form" (ngSubmit)="guardarPerfil()">
+      <label>
+        <span>Nombre</span>
+        <input name="perfilNombre" [(ngModel)]="perfilNombre" />
+      </label>
+      <label>
+        <span>Apellido</span>
+        <input name="perfilApellido" [(ngModel)]="perfilApellido" />
+      </label>
+      <dl class="profile-list compact-profile">
+        <div><dt>DNI</dt><dd>{{ usuario()!.dni }}</dd></div>
+        <div><dt>Rol</dt><dd>{{ rolVisible(usuario()!.rol) }}</dd></div>
+        <div><dt>Estado</dt><dd><span class="badge">{{ usuario()!.estado }}</span></dd></div>
+      </dl>
+      @if (perfilError()) {
+        <p class="form-error">{{ perfilError() }}</p>
+      }
+      @if (perfilMensaje()) {
+        <p class="form-success">{{ perfilMensaje() }}</p>
+      }
+      <div class="form-actions compact-actions">
+        <span class="help-text">El DNI y el rol se administran desde Usuarios.</span>
+        <button class="primary-action compact" type="submit">Guardar cambios</button>
+      </div>
+    </form>
+  </article>
+
+  <article class="panel">
+    <span id="seguridad"></span>
+    <div class="panel-title">
+      <h3>Seguridad</h3>
+      <span>Cambia tu contraseña de acceso</span>
+    </div>
+    <form class="settings-form" (ngSubmit)="cambiarPassword()">
+      <label>
+        <span>Contraseña actual</span>
+        <input type="password" name="configPasswordActual" [(ngModel)]="passwordActual" />
+      </label>
+      <label>
+        <span>Nueva contraseña</span>
+        <input type="password" name="configNuevaPassword" placeholder="Mínimo 8 caracteres" [(ngModel)]="nuevaPassword" />
+      </label>
+      <label>
+        <span>Confirmar nueva contraseña</span>
+        <input type="password" name="configConfirmarNuevaPassword" [(ngModel)]="confirmarPassword" />
+      </label>
+      @if (passwordError()) {
+        <p class="form-error">{{ passwordError() }}</p>
+      }
+      @if (passwordMensaje()) {
+        <p class="form-success">{{ passwordMensaje() }}</p>
+      }
+      <div class="form-actions compact-actions">
+        <span class="help-text">Usá una contraseña que no compartas con otros sistemas.</span>
+        <button class="primary-action compact" type="submit">Actualizar contraseña</button>
+      </div>
+    </form>
+  </article>
+  </div>
+</div>

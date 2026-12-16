@@ -1,0 +1,178 @@
+<div class="page-head row">
+  <div>
+    <p class="eyebrow">Administración financiera</p>
+    <h2>Cuotas y pagos</h2>
+    <p>Seguimiento de cobranza de {{ nombreClubActivo() }}.</p>
+  </div>
+</div>
+<div class="metric-grid finance-kpis">
+  <article class="metric-card metric-summary"><span class="metric-icon"><svg lucideWalletCards aria-hidden="true"></svg></span><span class="kpi-label">Recaudado</span><strong>{{ formatearImporte(dashboard()?.totalCobrado ?? 0) }}</strong><small>Cobrado en el período</small></article>
+  <article class="metric-card metric-summary"><span class="metric-icon"><svg lucideCalendarDays aria-hidden="true"></svg></span><span class="kpi-label">Por cobrar</span><strong>{{ formatearImporte(deudaPorEstado().pendiente) }}</strong><small>Cuotas pendientes</small></article>
+  <article class="metric-card metric-summary danger-kpi"><span class="metric-icon warn"><svg lucideTriangleAlert aria-hidden="true"></svg></span><span class="kpi-label">Deuda vencida</span><strong>{{ formatearImporte(deudaPorEstado().vencida) }}</strong><small>Cuotas fuera de término</small></article>
+  <article class="metric-card metric-summary"><span class="metric-icon"><svg lucideCirclePercent aria-hidden="true"></svg></span><span class="kpi-label">Cobranza</span><strong>{{ porcentajeCobranza() }}%</strong><small>Cobrado sobre el total del período</small></article>
+</div>
+<div class="filters">
+  <label class="search-field"><input type="search" placeholder="Buscar socio..." [(ngModel)]="busqueda" /></label>
+  <label class="select-label">Participante:
+    <select [(ngModel)]="participante">
+      <option value="TODOS">Todos</option>
+      @for (socio of socios(); track socio.id) {
+        <option [value]="socio.id">{{ socio.nombre }} {{ socio.apellido }} ({{ socio.dni }})</option>
+      }
+    </select>
+  </label>
+  <label class="select-label">Período:<input type="month" [(ngModel)]="periodo" (ngModelChange)="actualizarVencimiento($event)" /></label>
+  <label class="select-label">Importe:<input type="number" min="0.01" step="0.01" [(ngModel)]="importe" /></label>
+  <label class="select-label">Vencimiento:<input type="date" [(ngModel)]="vencimiento" /></label>
+  <label class="select-label">Medio de pago:
+    <select [(ngModel)]="medioPago">
+      <option value="EFECTIVO">Efectivo</option>
+      <option value="TRANSFERENCIA">Transferencia</option>
+      <option value="TARJETA">Tarjeta</option>
+      <option value="OTRO">Otro</option>
+    </select>
+  </label>
+  <label class="select-label">Filtrar período:
+    <select [(ngModel)]="periodoFiltro">
+      <option value="TODOS">Todos</option>
+      @for (periodo of periodosCuotas(); track periodo) { <option [value]="periodo">{{ periodo }}</option> }
+    </select>
+  </label>
+  <label class="select-label">Filtrar estado:
+    <select [(ngModel)]="estadoFiltro">
+      <option value="TODOS">Todos</option>
+      <option value="PENDIENTE">Pendiente</option>
+      <option value="PAGADA">Pagada</option>
+      <option value="VENCIDA">Vencida</option>
+      <option value="ANULADA">Anulada</option>
+    </select>
+  </label>
+  @if (puedeOperarClubActual()) {
+    <button class="secondary-action" type="button" (click)="generarMes()">Generar mes</button>
+    <button class="secondary-action" type="button" [disabled]="participante() === 'TODOS'" (click)="crearIndividual()">Crear individual</button>
+  }
+</div>
+@if (mensaje()) { <p class="success-message" role="status">{{ mensaje() }}</p> }
+@if (error()) { <p class="form-error panel-error" role="alert">{{ error() }}</p> }
+<div class="table-card compact-table">
+  @if (participante() === 'TODOS') {
+    <table>
+      <thead><tr><th>Participante</th><th>Estado</th><th>Mes reciente</th><th>Estado de cuotas</th><th>Acciones</th></tr></thead>
+      <tbody>
+        @for (resumen of resumenSocios(); track resumen.socioId) {
+          <tr>
+            <td><strong>{{ resumen.socioNombre }}</strong><small class="muted-cell">{{ resumen.socioDni }}</small></td>
+            <td>
+              @if (resumen.estado !== 'AL_DIA') {
+                <span class="badge pending">Cuotas financieras pendientes</span>
+              } @else if ((resumenHistoricoPorSocio().get(resumen.socioId)?.pendientes ?? 0) > 0) {
+                <span class="badge pending">Sin pago informado en planilla</span>
+              } @else if ((resumenHistoricoPorSocio().get(resumen.socioId)?.pagadas ?? 0) > 0) {
+                <span class="badge">Pagos históricos declarados</span>
+              } @else {
+                <span class="badge">Sin cuotas registradas</span>
+              }
+            </td>
+            <td>{{ resumenHistoricoPorSocio().get(resumen.socioId)?.ultimoPeriodo ?? resumen.ultimoMes }}</td>
+            <td>{{ resumen.pendientes }} financieras / {{ periodosHistoricosSinPago(resumen.socioId).anteriores }} meses anteriores sin pago / {{ periodosHistoricosSinPago(resumen.socioId).actual }} en curso / {{ periodosHistoricosSinPago(resumen.socioId).futuros }} futuros</td>
+            <td><button type="button" class="mini-action" (click)="verMeses(resumen.socioId)">Ver meses</button></td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty-cell">No hay {{ participantesLabel().toLowerCase() }} para los filtros seleccionados.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <table>
+      <thead><tr><th>Participante</th><th>Mes</th><th>Importe</th><th>Pagado</th><th>Saldo</th><th>Estado</th><th>Vencimiento</th><th>Acciones</th></tr></thead>
+      <tbody>
+        @for (cuota of cuotasFiltradas(); track cuota.id) {
+          <tr>
+            <td><strong>{{ cuota.socioNombre }}</strong><small class="muted-cell">{{ cuota.socioDni }}</small></td>
+            <td>{{ cuota.mes }}</td>
+            <td>{{ formatearImporte(cuota.importe) }}</td>
+            <td>{{ formatearImporte(cuota.pagado) }}</td>
+            <td><strong>{{ formatearImporte(cuota.saldoPendiente) }}</strong></td>
+            <td><span class="badge" [class.pending]="cuota.estado !== 'PAGADA'">{{ estadoCuotaVisible(cuota) }}</span></td>
+            <td>{{ cuota.vencimiento }}</td>
+            <td>
+              @if (cuota.estado !== 'PAGADA' && cuota.estado !== 'ANULADA') {
+                <input
+                  type="number"
+                  min="0.01"
+                  [max]="cuota.saldoPendiente"
+                  step="0.01"
+                  class="payment-amount-input"
+                  aria-label="Importe a registrar"
+                  [ngModel]="importePago(cuota)"
+                  (ngModelChange)="pagoImportes[cuota.id] = $event"
+                />
+                <button type="button" class="mini-action primary-action" (click)="registrarPago(cuota)">Registrar pago</button>
+              } @else {
+                <span class="badge">{{ cuota.estado === 'PAGADA' ? 'Pagada' : 'Anulada' }}</span>
+              }
+              <button type="button" class="mini-action" (click)="verHistorialPagos(cuota)">Historial</button>
+            </td>
+          </tr>
+          @if (pagosAbiertosDe() === cuota.id) {
+            <tr>
+              <td colspan="8">
+                <div class="detail-stack">
+                  @for (pago of pagosPorCuota()[cuota.id] ?? []; track pago.id) {
+                    <div class="detail-row">
+                      <span>{{ pago.fechaPago ?? 'Fecha histórica no disponible' }}</span>
+                      <strong>{{ formatearImporte(pago.importe) }}</strong>
+                      <span>{{ pago.medioPago }}</span>
+                      <span class="badge" [class.pending]="pago.estado === 'ANULADO'">{{ pago.estado }}</span>
+                      @if (pago.estado === 'ACTIVO' && puedeOperarClubActual()) {
+                        <input type="text" maxlength="500" placeholder="Motivo de anulación" [(ngModel)]="motivoAnulacion" />
+                        <button type="button" class="mini-action" (click)="anularPago(cuota, pago)">Anular pago</button>
+                      }
+                    </div>
+                  } @empty {
+                    <span class="muted-cell-inline">La cuota no tiene pagos registrados.</span>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        } @empty {
+          <tr>
+            <td colspan="8" class="empty-cell">No hay cuotas para el participante seleccionado.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
+<section class="panel" aria-label="Historial mensual de cuotas importadas">
+  <div class="panel-title">
+    <div>
+      <span class="panel-kicker">Historial importado</span>
+      <h3>Cuotas mensuales declaradas</h3>
+    </div>
+  </div>
+  <p class="help-text">Los estados provienen del control CSV y no contienen fechas de vencimiento. «No pagó» significa «sin pago informado», no deuda vencida: los meses en curso y futuros se identifican por separado. Estos registros no generan ingresos ni deuda monetaria.</p>
+  <div class="table-card compact-table">
+    <table>
+      <thead>
+        <tr><th>Participante</th><th>Período</th><th>Estado informado</th><th>Importe</th><th>Origen</th></tr>
+      </thead>
+      <tbody>
+        @for (registro of historialFiltrado(); track registro.socioId + '-' + registro.periodo) {
+          <tr>
+            <td><strong>{{ registro.socio }}</strong><small class="muted-cell">{{ registro.dni }}</small></td>
+            <td>{{ registro.periodo }}</td>
+            <td><span class="badge" [class.pending]="registro.estado === 'PENDIENTE' && registro.periodo < periodoActualHistorico">{{ estadoMensualDeclarado(registro) }}</span></td>
+            <td>No informado</td>
+            <td>CSV importado</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="empty-cell">No hay mensualidades históricas registradas para este participante o búsqueda.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

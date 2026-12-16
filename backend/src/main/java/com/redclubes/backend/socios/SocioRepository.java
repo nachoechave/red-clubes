@@ -6,6 +6,11 @@ import org.springframework.data.jpa.repository.Query;
 public interface SocioRepository extends JpaRepository<Socio, Long> {
     java.util.List<Socio> findByClubId(Long clubId);
 
+    /** Por club: [clubId, socios totales, socios activos]. Evita cargar todos los socios en memoria. */
+    @Query("select s.club.id, count(s), sum(case when s.estado = 'ACTIVO' then 1 else 0 end) "
+            + "from Socio s where s.club is not null group by s.club.id")
+    java.util.List<Object[]> contarPorClub();
+
     java.util.List<Socio> findByClubIdOrderByIdAsc(Long clubId);
 
     java.util.Optional<Socio> findByIdAndClubId(Long id, Long clubId);

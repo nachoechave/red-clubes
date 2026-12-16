@@ -86,6 +86,30 @@ public class GestionService {
                 .toList();
     }
 
+    /**
+     * Grupos activos de cada participante del club, en una sola consulta.
+     * Reemplaza llamar a {@link #listarActividadesDeSocio} una vez por socio.
+     */
+    @Transactional(readOnly = true)
+    public List<GruposDeSocioResponse> listarActividadesPorSocio(Long clubId) {
+        List<InscripcionActividad> inscripciones = inscripcionActividadRepository
+                .findConSocioYGrupoByClubIdAndEstado(clubId, EstadoInscripcion.ACTIVA);
+        // Mismo conteo que actividadResponse(): inscripciones activas del club por grupo.
+        Map<Long, Long> inscriptosPorGrupo = inscripciones.stream()
+                .filter(inscripcion -> inscripcion.getActividad() != null)
+                .collect(Collectors.groupingBy(inscripcion -> inscripcion.getActividad().getId(), Collectors.counting()));
+        Map<Long, List<ActividadResponse>> porSocio = new java.util.LinkedHashMap<>();
+        inscripciones.stream()
+                .filter(inscripcion -> inscripcionValidaParaClub(inscripcion, clubId))
+                .forEach(inscripcion -> porSocio
+                        .computeIfAbsent(inscripcion.getSocio().getId(), id -> new java.util.ArrayList<>())
+                        .add(ActividadResponse.desde(inscripcion.getActividad(),
+                                inscriptosPorGrupo.getOrDefault(inscripcion.getActividad().getId(), 0L).intValue())));
+        return porSocio.entrySet().stream()
+                .map(entry -> new GruposDeSocioResponse(entry.getKey(), entry.getValue()))
+                .toList();
+    }
+
     @Transactional
     public List<ActividadResponse> actualizarActividadesHistoricasDeSocio(
             Long clubId, Long socioId, ActualizarInscripcionesRequest request, Usuario actor) {

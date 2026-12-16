@@ -16,7 +16,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
   return next(authenticatedRequest).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401 && !request.url.endsWith('/auth/login')) {
+      // Una contraseña actual mal escrita también responde 401, pero la sesión sigue siendo válida.
+      const credencialesInvalidas = error.error?.error === 'INVALID_CREDENTIALS';
+      if (error.status === 401 && !request.url.endsWith('/auth/login') && !credencialesInvalidas) {
         session.clear();
       }
       if (isApiRequest && error.status === 403) {
