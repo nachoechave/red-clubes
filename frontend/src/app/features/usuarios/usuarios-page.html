@@ -13,6 +13,8 @@
 
 <form class="member-form user-create-form" (ngSubmit)="crear()">
   <div class="form-grid users-form-grid">
+    <label><span>Usuario de acceso</span><input name="usernameUsuario" placeholder="Ej.: nombre.apellido" [(ngModel)]="nuevoUsuario.username" minlength="3" maxlength="50" /></label>
+    <label><span>Correo de acceso (opcional)</span><input type="email" name="emailUsuario" [(ngModel)]="nuevoUsuario.email" maxlength="254" /></label>
     <label><span>DNI</span><input name="dniUsuario" placeholder="DNI del usuario" [(ngModel)]="nuevoUsuario.dni" /></label>
     <label><span>Nombre</span><input name="nombreUsuario" placeholder="Nombre" [(ngModel)]="nuevoUsuario.nombre" /></label>
     <label><span>Apellido</span><input name="apellidoUsuario" placeholder="Apellido" [(ngModel)]="nuevoUsuario.apellido" /></label>
@@ -62,11 +64,12 @@
 <div class="table-card users-table">
   <table>
     <thead>
-      <tr><th>DNI</th><th>Nombre</th><th>Rol global</th><th>Clubes</th><th>Estado</th><th>Seguridad</th><th>Acciones</th></tr>
+      <tr><th>Usuario / correo</th><th>DNI</th><th>Nombre</th><th>Rol global</th><th>Clubes</th><th>Estado</th><th>Seguridad</th><th>Acciones</th></tr>
     </thead>
     <tbody>
       @for (usuario of usuariosVisibles(); track usuario.id) {
         <tr>
+          <td>{{ usuario.username || 'Sin usuario asignado' }}@if (usuario.email) {<br />{{ usuario.email }}}</td>
           <td>{{ usuario.dni }}</td>
           <td>{{ usuario.nombre }} {{ usuario.apellido }}</td>
           <td>{{ rolVisible(usuario.rol) }}</td>
@@ -95,7 +98,7 @@
         </tr>
         @if (editandoAsignaciones()?.id === usuario.id) {
           <tr class="assignment-row">
-            <td colspan="7">
+            <td colspan="8">
               <div class="assignment-panel">
                 <div class="assignment-head">
                   <strong>Clubes y talleres asignados</strong>

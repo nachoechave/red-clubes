@@ -44,13 +44,19 @@ public class AuthService {
 
     @Transactional
     public LoginResponse login(LoginRequest request, String clientAddress) {
-        String attemptKey = loginAttemptService.key(request.dni(), clientAddress);
+        String identificador=IdentificadorAcceso.normalizar(request.identificador());
+        Usuario candidato = identificador.contains("@")
+                ? usuarioRepository.findByEmailIgnoreCase(identificador).orElse(null)
+                : identificador.matches("[0-9]{7,10}")
+                    ? usuarioRepository.findByDni(identificador).orElse(null) // Compatibilidad de clientes anteriores.
+                    : usuarioRepository.findByUsernameIgnoreCase(identificador).orElse(null);
+        // Usuario, correo y DNI de una cuenta comparten el mismo contador de intentos.
+        String attemptKey = loginAttemptService.key(candidato==null ? "desconocido:"+identificador
+                : "cuenta:"+candidato.getId(), clientAddress);
         loginAttemptService.verifyAllowed(attemptKey);
         Usuario usuario;
         try {
-            Usuario candidato = usuarioRepository.findByDni(request.dni()).orElse(null);
-            // Siempre se ejecuta una verificacion PBKDF2 completa (aunque el DNI no exista) para
-            // que el tiempo de respuesta no permita enumerar DNIs registrados.
+            // Siempre se ejecuta PBKDF2, aunque no exista el identificador.
             boolean passwordCorrecta = passwordService.coincideOSimula(
                     request.password(),
                     candidato == null ? null : candidato.getPasswordHash());
@@ -231,8 +237,15 @@ public class AuthService {
         sesionUsuarioRepository.deleteByUsuarioId(usuario.getId());
     }
 
+    @Transactional
     public UsuarioResponse actualizarPerfil(String authorizationHeader, ActualizarPerfilRequest request) {
         Usuario usuario = obtenerUsuarioAutenticado(authorizationHeader);
+        String username=request.username()==null ? usuario.getUsername() : IdentificadorAcceso.username(request.username());
+        String email=request.email()==null ? usuario.getEmail() : IdentificadorAcceso.email(request.email());
+        if(request.username()!=null && username==null) throw new IllegalArgumentException("El usuario es obligatorio");
+        IdentificadorAcceso.exigirDisponibles(usuarioRepository,username,email,usuario.getId());
+        usuario.setUsername(username);
+        usuario.setEmail(email);
         usuario.setNombre(request.nombre());
         usuario.setApellido(request.apellido());
 

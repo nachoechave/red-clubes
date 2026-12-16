@@ -9,6 +9,8 @@ import { ActividadService } from '../actividades/actividad.service';
 import { UsuarioService } from './usuario.service';
 
 type NuevoUsuario = {
+  username: string;
+  email: string;
   dni: string;
   nombre: string;
   apellido: string;
@@ -81,7 +83,7 @@ export class UsuariosPage {
         this.nuevoUsuario = this.usuarioVacio();
         this.cargar();
       },
-      error: () => this.error.set('No se pudo crear el usuario. Revisá los datos y permisos.'),
+      error: (error) => this.error.set(error.error?.message ?? 'No se pudo crear el usuario. Revisá los datos y permisos.'),
     });
   }
 
@@ -194,7 +196,7 @@ export class UsuariosPage {
 
   private usuarioVacio(): NuevoUsuario {
     return {
-      dni: '', nombre: '', apellido: '', rol: 'PROFESOR', clubId: this.club.clubActivoId(), rolClub: 'PROFESOR', passwordInicial: '',
+      username: '', email: '', dni: '', nombre: '', apellido: '', rol: 'PROFESOR', clubId: this.club.clubActivoId(), rolClub: 'PROFESOR', passwordInicial: '',
     };
   }
 }

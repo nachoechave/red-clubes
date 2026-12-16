@@ -59,6 +59,10 @@ public class UsuarioService {
 
     @Transactional
     public UsuarioResponse crearUsuario(CrearUsuarioRequest request, Usuario usuarioAutenticado) {
+        String username=IdentificadorAcceso.username(request.username());
+        if(username==null) username="usuario-"+java.util.UUID.randomUUID().toString().replace("-", "").substring(0,12);
+        String email=IdentificadorAcceso.email(request.email());
+        IdentificadorAcceso.exigirDisponibles(usuarioRepository,username,email,null);
         if (usuarioRepository.existsByDni(request.dni())) {
             throw new IllegalArgumentException("Ya existe un usuario con ese DNI");
         }
@@ -87,7 +91,7 @@ public class UsuarioService {
                 .forEach(asignacion -> validarPuedeAsignar(usuarioAutenticado, asignacion));
         validarCoherenciaRol(request.rol(), asignaciones);
 
-        Usuario usuario = usuarioRepository.save(new Usuario(
+        Usuario usuario = new Usuario(
                 request.dni(),
                 request.nombre(),
                 request.apellido(),
@@ -95,7 +99,10 @@ public class UsuarioService {
                 EstadoUsuario.ACTIVO,
                 passwordService.generarHash(request.passwordInicial()),
                 true
-        ));
+        );
+        usuario.setUsername(username);
+        usuario.setEmail(email);
+        usuario = usuarioRepository.save(usuario);
 
         if (request.rol() != RolUsuario.SUPERUSUARIO && request.rol() != RolUsuario.CONSULTOR_GLOBAL) {
             guardarAsignaciones(usuario, asignaciones, usuarioAutenticado);

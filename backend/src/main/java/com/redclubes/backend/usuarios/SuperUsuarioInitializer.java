@@ -51,6 +51,10 @@ public class SuperUsuarioInitializer implements CommandLineRunner {
                 true
         );
 
+        if(usuarioRepository.findByUsernameIgnoreCase("admin").isPresent()) {
+            throw new IllegalStateException("El usuario admin ya está en uso");
+        }
+        superUsuario.setUsername("admin");
         usuarioRepository.save(superUsuario);
     }
 }

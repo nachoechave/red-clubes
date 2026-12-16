@@ -21,11 +21,11 @@
 
         <form class="login-form" [formGroup]="loginForm" (ngSubmit)="login()" novalidate>
           <label>
-            <span>DNI o usuario</span>
-            <input type="text" inputmode="numeric" autocomplete="username" formControlName="dni" placeholder="Ingresá tu DNI" [attr.aria-invalid]="loginForm.controls.dni.invalid && loginForm.controls.dni.touched" aria-describedby="dni-help" />
+            <span>Usuario o correo electrónico</span>
+            <input type="text" autocomplete="username" formControlName="identificador" placeholder="Ingresá tu usuario o correo" maxlength="254" [attr.aria-invalid]="loginForm.controls.identificador.invalid && loginForm.controls.identificador.touched" aria-describedby="identificador-help" />
           </label>
-          @if (loginForm.controls.dni.invalid && loginForm.controls.dni.touched) {
-            <p class="form-error" id="dni-help" role="alert">Ingresá un DNI de 7 a 11 dígitos.</p>
+          @if (loginForm.controls.identificador.invalid && loginForm.controls.identificador.touched) {
+            <p class="form-error" id="identificador-help" role="alert">Ingresá tu usuario o correo electrónico.</p>
           }
           <label>
             <span>Contraseña</span>
@@ -35,7 +35,7 @@
             </span>
           </label>
           @if (loginForm.controls.password.invalid && loginForm.controls.password.touched) {
-            <p class="form-error" id="password-help" role="alert">La contraseña debe tener al menos 8 caracteres.</p>
+            <p class="form-error" id="password-help" role="alert">Ingresá tu contraseña.</p>
           }
           @if (loginError()) {
             <p class="form-error login-error" role="alert">{{ loginError() }}</p>

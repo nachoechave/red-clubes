@@ -45,7 +45,8 @@ export class AuthService {
     return this.http.post<UsuarioApp>(`${API_BASE_URL}/auth/cambiar-password`, { passwordActual, nuevaPassword });
   }
 
-  updateProfile(nombre: string, apellido: string): Observable<UsuarioApp> {
-    return this.http.put<UsuarioApp>(`${API_BASE_URL}/auth/me`, { nombre, apellido });
+  updateProfile(nombre: string, apellido: string, username?: string, email?: string): Observable<UsuarioApp> {
+    return this.http.put<UsuarioApp>(`${API_BASE_URL}/auth/me`, { nombre, apellido,
+      ...(username === undefined ? {} : { username }), ...(email === undefined ? {} : { email }) });
   }
 }

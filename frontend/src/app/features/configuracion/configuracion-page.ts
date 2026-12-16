@@ -43,6 +43,8 @@ export class ConfiguracionPage {
   // Datos personales.
   protected perfilNombre = '';
   protected perfilApellido = '';
+  protected perfilUsername = '';
+  protected perfilEmail = '';
   protected readonly perfilMensaje = signal('');
   protected readonly perfilError = signal('');
 
@@ -93,13 +95,13 @@ export class ConfiguracionPage {
   protected guardarPerfil(): void {
     this.perfilMensaje.set('');
     this.perfilError.set('');
-    this.authService.updateProfile(this.perfilNombre, this.perfilApellido).subscribe({
+    this.authService.updateProfile(this.perfilNombre, this.perfilApellido, this.perfilUsername, this.perfilEmail).subscribe({
       next: (usuario) => {
         this.sesion.setUser(usuario);
         this.cargarPerfil();
         this.perfilMensaje.set('Datos actualizados correctamente.');
       },
-      error: (error) => this.perfilError.set(error.status === 0 ? SIN_CONEXION : 'No se pudieron actualizar los datos.'),
+      error: (error) => this.perfilError.set(error.status === 0 ? SIN_CONEXION : error.error?.message ?? 'No se pudieron actualizar los datos.'),
     });
   }
 
@@ -128,5 +130,7 @@ export class ConfiguracionPage {
     const usuario = this.sesion.usuario();
     this.perfilNombre = usuario?.nombre ?? '';
     this.perfilApellido = usuario?.apellido ?? '';
+    this.perfilUsername = usuario?.username ?? '';
+    this.perfilEmail = usuario?.email ?? '';
   }
 }

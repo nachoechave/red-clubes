@@ -10,6 +10,8 @@ import jakarta.persistence.Id;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Pattern;
 
 @Entity
 public class Usuario {
@@ -22,6 +24,20 @@ public class Usuario {
     @Size(min = 7, max = 10, message = "El DNI debe tener entre 7 y 10 caracteres")
     @Column(nullable = false, unique = true)
     private String dni;
+
+    @Pattern(regexp = "[a-z][a-z0-9._-]{2,49}")
+    @Column(length = 50, unique = true)
+    private String username;
+
+    @Email
+    @Size(max = 254)
+    @Column(length = 254, unique = true)
+    private String email;
+
+    public String getUsername() { return username; }
+    public void setUsername(String value) { username = IdentificadorAcceso.username(value); }
+    public String getEmail() { return email; }
+    public void setEmail(String value) { email = IdentificadorAcceso.email(value); }
 
     @NotBlank(message = "El nombre es obligatorio")
     @Size(min = 2, max = 50, message = "El nombre debe tener entre 2 y 50 caracteres")

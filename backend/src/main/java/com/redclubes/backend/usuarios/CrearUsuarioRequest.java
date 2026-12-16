@@ -30,6 +30,12 @@ public record CrearUsuarioRequest(
         @Size(min = 6, max = 80, message = "La contrasena debe tener entre 6 y 80 caracteres")
         String passwordInicial,
 
-        List<AsignacionUsuarioRequest> asignaciones
+        List<AsignacionUsuarioRequest> asignaciones,
+        @Size(max = 50) String username,
+        @Size(max = 254) String email
 ) {
+    public CrearUsuarioRequest(String dni,String nombre,String apellido,RolUsuario rol,Long clubId,
+            RolClub rolClub,String passwordInicial,List<AsignacionUsuarioRequest> asignaciones) {
+        this(dni,nombre,apellido,rol,clubId,rolClub,passwordInicial,asignaciones,null,null);
+    }
 }

@@ -12,7 +12,7 @@ const clubA: ClubVista = { id: 1, nombre: 'Club A', direccion: '', estado: 'ACTI
   modulos: ['PARTICIPANTES', 'ACTIVIDADES'], nombreParticipantes: 'SOCIOS' };
 const clubB: ClubVista = { ...clubA, id: 2, nombre: 'Club B', modulos: ['PARTICIPANTES', 'CATEGORIAS'], nombreParticipantes: 'JUGADORES' };
 const usuario = (datos: Partial<UsuarioApp> = {}): UsuarioApp => ({
-  id: 1, dni: '30111222', nombre: 'Ana', apellido: 'Paz', rol: 'SUPERUSUARIO', estado: 'ACTIVO', debeCambiarPassword: false, clubes: [], ...datos,
+  id: 1, dni: '30111222', username: 'admin', email: 'admin@example.test', nombre: 'Ana', apellido: 'Paz', rol: 'SUPERUSUARIO', estado: 'ACTIVO', debeCambiarPassword: false, clubes: [], ...datos,
 });
 
 describe('Configuración', () => {
@@ -80,9 +80,23 @@ describe('Configuración', () => {
     page.perfilNombre = 'Ana María';
     page.guardarPerfil();
     const req = http.expectOne({ method: 'PUT', url: '/api/auth/me' });
+    expect(req.request.body).toMatchObject({ username: 'admin', email: 'admin@example.test' });
     req.flush(usuario({ nombre: 'Ana María' }));
     expect(sesion.usuario()?.nombre).toBe('Ana María');
     expect(page.perfilMensaje()).toBe('Datos actualizados correctamente.');
+  });
+
+  it('guarda el usuario y correo de acceso y muestra los conflictos devueltos', () => {
+    const { page, html } = abrir();
+    expect(html.querySelector('[name=perfilUsername]')).not.toBeNull();
+    expect(html.querySelector('[name=perfilEmail]')).not.toBeNull();
+    page.perfilUsername = 'nuevo.admin'; page.perfilEmail = 'nuevo@example.test';
+    page.guardarPerfil();
+    const req = http.expectOne({ method: 'PUT', url: '/api/auth/me' });
+    expect(req.request.body).toMatchObject({ username: 'nuevo.admin', email: 'nuevo@example.test' });
+    req.flush({ message: 'El correo electrónico ya está en uso' }, { status: 400, statusText: 'Bad Request' });
+    expect(page.perfilError()).toBe('El correo electrónico ya está en uso');
+    expect(sesion.usuario()?.username).toBe('admin');
   });
 
   it('cambia la contraseña: valida la confirmación, limpia el formulario y no pisa el perfil en edición', () => {

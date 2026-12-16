@@ -3,6 +3,6 @@ package com.redclubes.backend.usuarios;
 public class CredencialesInvalidasException extends RuntimeException {
 
     public CredencialesInvalidasException() {
-        super("DNI o contrasena incorrectos");
+        super("Usuario, correo o contrasena incorrectos");
     }
 }
