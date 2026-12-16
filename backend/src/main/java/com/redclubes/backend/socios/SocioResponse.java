@@ -17,7 +17,9 @@ public record SocioResponse(
         String emergenciaNombre,
         String emergenciaTelefono,
         String emergenciaRelacion,
-        String estado
+        String estado,
+        String tipoPersona,
+        String razonSocial
 ) {
     public static SocioResponse from(Socio socio) {
         return new SocioResponse(
@@ -35,7 +37,9 @@ public record SocioResponse(
                 socio.getEmergenciaNombre(),
                 socio.getEmergenciaTelefono(),
                 socio.getEmergenciaRelacion(),
-                socio.getEstado()
+                socio.getEstado(),
+                socio.getTipoPersona(),
+                socio.getRazonSocial()
         );
     }
 }

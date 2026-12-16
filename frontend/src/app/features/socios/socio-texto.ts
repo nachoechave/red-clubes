@@ -15,6 +15,7 @@ export function nombreMes(fecha: Date): string {
 }
 
 export function socioEdad(socio: SocioVista, hoy = new Date()): number | null {
+  if (socio.tipoPersona === 'EMPRESA') return null;
   const nacimiento = fechaNacimientoSocio(socio);
   if (!nacimiento) {
     return null;
@@ -54,7 +55,26 @@ export function socioAltaTexto(socio: SocioVista): string {
   return Number.isNaN(fecha.getTime()) ? 'Sin fecha de alta' : `${nombreMes(fecha)} de ${fecha.getFullYear()}`;
 }
 
+export function socioNombre(socio: SocioVista): string {
+  return socio.tipoPersona === 'EMPRESA' ? (socio.razonSocial ?? socio.nombre)
+    : `${socio.nombre} ${socio.apellido}`.trim();
+}
+
+export function errorIdentidad(form: SocioVista): string {
+  const tipo = form.tipoPersona ?? 'PERSONA';
+  if (tipo !== 'PERSONA' && tipo !== 'EMPRESA') return 'Elegí persona o empresa.';
+  if (tipo === 'EMPRESA') {
+    const razon = (form.razonSocial ?? '').trim();
+    return razon.length < 2 || razon.length > 200 ? 'Completá la razón social (2 a 200 caracteres).' : '';
+  }
+  const nombre = form.nombre.trim(), apellido = form.apellido.trim();
+  if (!nombre && !apellido) return 'Completá al menos nombre o apellido.';
+  return [nombre, apellido].some(v => v && (v.length < 2 || v.length > 50))
+    ? 'Nombre y apellido deben tener entre 2 y 50 caracteres cuando se informan.' : '';
+}
+
 export function socioIniciales(socio: SocioVista): string {
+  if (socio.tipoPersona === 'EMPRESA') return socioNombre(socio).split(/\s+/).slice(0, 2).map(p => p.charAt(0)).join('').toUpperCase();
   return `${socio.nombre.charAt(0)}${socio.apellido.charAt(0)}`.toUpperCase();
 }
 
@@ -87,7 +107,7 @@ export function normalizarFechaFormulario(fecha: string | null | undefined): str
 
 export function crearSocioVacio(clubId: number | null): SocioVista {
   return {
-    id: 0, clubId: clubId ?? 0, nombre: '', apellido: '', dni: '', email: '',
+    id: 0, clubId: clubId ?? 0, tipoPersona: 'PERSONA', razonSocial: '', nombre: '', apellido: '', dni: '', email: '',
     fechaNacimiento: null, fechaAlta: null, numeroSocio: null, telefono: '', direccion: '',
     emergenciaNombre: '', emergenciaTelefono: '', emergenciaRelacion: '', estado: 'ACTIVO',
   };
@@ -96,16 +116,18 @@ export function crearSocioVacio(clubId: number | null): SocioVista {
 /** Datos que se envían al backend al crear o editar un participante. */
 export function payloadSocio(form: SocioVista): Partial<SocioVista> {
   return {
-    nombre: form.nombre.trim(),
-    apellido: form.apellido.trim(),
+    tipoPersona: form.tipoPersona ?? 'PERSONA',
+    razonSocial: form.tipoPersona === 'EMPRESA' ? (form.razonSocial ?? '').trim() : null,
+    nombre: form.tipoPersona === 'EMPRESA' ? '' : form.nombre.trim(),
+    apellido: form.tipoPersona === 'EMPRESA' ? '' : form.apellido.trim(),
     dni: (form.dni ?? '').trim() || null,
-    email: form.email.trim(),
-    fechaNacimiento: normalizarFechaFormulario(form.fechaNacimiento),
-    telefono: form.telefono.trim(),
-    direccion: form.direccion.trim(),
-    emergenciaNombre: form.emergenciaNombre.trim(),
-    emergenciaTelefono: form.emergenciaTelefono.trim(),
-    emergenciaRelacion: form.emergenciaRelacion.trim(),
+    email: (form.email ?? '').trim(),
+    fechaNacimiento: form.tipoPersona === 'EMPRESA' ? null : normalizarFechaFormulario(form.fechaNacimiento),
+    telefono: (form.telefono ?? '').trim(),
+    direccion: (form.direccion ?? '').trim(),
+    emergenciaNombre: (form.emergenciaNombre ?? '').trim(),
+    emergenciaTelefono: (form.emergenciaTelefono ?? '').trim(),
+    emergenciaRelacion: (form.emergenciaRelacion ?? '').trim(),
     estado: form.estado,
   };
 }

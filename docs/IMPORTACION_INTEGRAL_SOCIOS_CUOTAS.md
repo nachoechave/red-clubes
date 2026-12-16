@@ -10,7 +10,7 @@ Se admiten dos CSV de UTF-8, de hasta 1 MB: la plantilla integral que descarga A
 - Los registros se guardan en `historial_cuota_importada`, separados de `cuota` y `pago`. No aparecen como ingresos contables ni cobranza conciliada. Ningún sistema de pagos se activa con esta función.
 
 ## Identidades
-DNI identifica al socio dentro de su institución. Los DNI existentes conservan sus datos; diferencias en nombre/apellido se informan como conflicto. Los nuevos socios requieren nombre y apellido diferenciados (la importación del control con nombre único solo admite nombres de exactamente dos términos; el resto debe corregirse en la plantilla integral). Las filas ambiguas bloquean todo el archivo.
+DNI identifica al socio dentro de su institución y sigue siendo obligatorio en la importación integral. Los DNI existentes conservan sus datos; diferencias de tipo, nombre/apellido o razón social se informan como conflicto. La plantilla completa admite `tipo_persona` (`PERSONA` por defecto o `EMPRESA`) y `razon_social`: las personas requieren al menos nombre o apellido conocido, y las empresas razón social de 2 a 200 caracteres. La importación del control con nombre único solo admite nombres de exactamente dos términos; el resto debe corregirse en la plantilla integral. Las filas ambiguas bloquean todo el archivo. Ver [Personas y empresas](PERSONAS_Y_EMPRESAS.md).
 
 ## Idempotencia
 Repetir el CSV omite estados históricos iguales; estados históricos contradictorios y números de socio asociados a otro DNI bloquean la operación. La confirmación requiere vista previa válida.

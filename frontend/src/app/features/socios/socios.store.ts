@@ -34,7 +34,7 @@ export class SociosStore {
       const coincideEstado = estado === 'TODOS' || socio.estado === estado;
       const coincideActividad = actividad === 'TODAS' || (grupos[socio.id] ?? []).some((item) => item.nombre === actividad);
       const coincideEdad = edad === 'TODOS' || coincideRangoEdad(socioEdad(socio), edad);
-      const texto = `${socio.nombre} ${socio.apellido} ${socio.dni ?? ''} ${socio.telefono}`.toLowerCase();
+      const texto = `${socio.nombre} ${socio.apellido} ${socio.razonSocial ?? ''} ${socio.dni ?? ''} ${socio.telefono}`.toLowerCase();
       return coincideEstado && coincideActividad && coincideEdad && (!busqueda || texto.includes(busqueda) || texto.includes(busqueda.replace(/\./g, '')));
     });
   });

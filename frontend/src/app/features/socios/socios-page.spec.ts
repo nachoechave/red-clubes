@@ -121,12 +121,71 @@ describe('Socios', () => {
     req.flush(socio(78));
   });
 
+  it('el alta muestra razón social y envía una empresa sin apellido inventado', async () => {
+    const fixture = TestBed.createComponent(NuevoSocioPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance as any;
+    await fixture.whenStable();
+    const tipo = fixture.nativeElement.querySelector('[name=nuevoSocioTipoPersona]') as HTMLSelectElement;
+    tipo.value = 'EMPRESA';
+    tipo.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    const razon = fixture.nativeElement.querySelector('[name=nuevoSocioRazonSocial]') as HTMLInputElement;
+    razon.value = '  Empresa de prueba S.A.  ';
+    razon.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[name=nuevoSocioRazonSocial]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[name=nuevoSocioApellido]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[name=nuevoSocioFechaNacimiento]')).toBeNull();
+    page.guardar();
+    const req = http.expectOne('/api/clubes/1/socios');
+    expect(req.request.body).toMatchObject({ tipoPersona: 'EMPRESA', razonSocial: 'Empresa de prueba S.A.', nombre: '', apellido: '', dni: null, fechaNacimiento: null });
+    req.flush(socio(80, { tipoPersona: 'EMPRESA', razonSocial: 'Empresa de prueba S.A.' }));
+  });
+
+  it('rechaza empresa sin razón social y acepta persona con solo apellido', () => {
+    const fixture = TestBed.createComponent(NuevoSocioPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance as any;
+    page.form.tipoPersona = 'EMPRESA';
+    page.guardar();
+    expect(page.error()).toContain('razón social');
+    http.expectNone(() => true);
+    Object.assign(page.form, { tipoPersona: 'PERSONA', apellido: 'Perez' });
+    page.guardar();
+    const req = http.expectOne('/api/clubes/1/socios');
+    expect(req.request.body).toMatchObject({ tipoPersona: 'PERSONA', nombre: '', apellido: 'Perez', razonSocial: null });
+    req.flush(socio(81));
+  });
+
+  it('edita y busca una empresa por razón social conservando el tipo', () => {
+    const empresa = socio(6, { tipoPersona: 'EMPRESA', razonSocial: 'Empresa del Sur S.A.', nombre: '', apellido: '',
+      email: null as any, telefono: null as any, direccion: null as any,
+      emergenciaNombre: null as any, emergenciaTelefono: null as any, emergenciaRelacion: null as any });
+    club.socios.set([empresa]);
+    const fixture = TestBed.createComponent(SociosPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance as any;
+    store.busqueda.set('Empresa del Sur');
+    fixture.detectChanges();
+    expect(store.filtrados()).toEqual([empresa]);
+    expect(fixture.nativeElement.querySelector('.pt-nombre').textContent).toContain('Empresa del Sur S.A.');
+    page.editar(empresa);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[name=socioRazonSocial]')).not.toBeNull();
+    page.socioForm.razonSocial = 'Empresa del Norte S.A.';
+    page.guardarEdicion();
+    const req = http.expectOne('/api/clubes/1/socios/6');
+    expect(req.request.body).toMatchObject({ tipoPersona: 'EMPRESA', razonSocial: 'Empresa del Norte S.A.', nombre: '', apellido: '' });
+    req.flush({ ...empresa, razonSocial: 'Empresa del Norte S.A.' });
+  });
+
   it('el alta crea el participante, pide recargar y vuelve al listado', () => {
     const fixture = TestBed.createComponent(NuevoSocioPage);
     fixture.detectChanges();
     const page = fixture.componentInstance as any;
     page.guardar();
-    expect(page.error()).toContain('Completá nombre y apellido');
+    expect(page.error()).toContain('Completá al menos nombre o apellido');
     Object.assign(page.form, { nombre: 'Luis', apellido: 'Paz', dni: '30111000' });
     page.guardar();
     page.guardar();

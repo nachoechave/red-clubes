@@ -23,7 +23,7 @@
 <div class="pt-filtros">
   <label class="pt-busqueda">
     <span class="pt-oculto">Buscar {{ participantesLabel().toLowerCase() }}</span>
-    <input type="search" placeholder="Nombre, apellido, DNI o teléfono" [(ngModel)]="busqueda" />
+    <input type="search" placeholder="Nombre, apellido, razón social, DNI o teléfono" [(ngModel)]="busqueda" />
   </label>
   <div class="pt-chips" role="group" aria-label="Mostrar">
     <button type="button" class="pt-chip" [attr.aria-pressed]="vista() === 'TODOS'" (click)="elegirVista('TODOS')">Todos</button>
@@ -84,7 +84,7 @@
                 (click)="seleccionar(socio); $event.stopPropagation()">
                 <span class="pt-avatar" [attr.data-tono]="socio.id % 4">{{ iniciales(socio) }}</span>
                 <span class="pt-quien-texto">
-                  <span class="pt-nombre">{{ socio.nombre }} {{ socio.apellido }}</span>
+                  <span class="pt-nombre">{{ nombreVisible(socio) }}</span>
                   <small>{{ datosCortos(socio) }}</small>
                 </span>
               </button>
@@ -148,7 +148,7 @@
       <div class="soc-ficha-cabeza">
         <span class="pt-avatar pt-avatar-grande" [attr.data-tono]="socio.id % 4">{{ iniciales(socio) }}</span>
         <div>
-          <h3 class="soc-ficha-nombre">{{ socio.nombre }} {{ socio.apellido }}</h3>
+          <h3 class="soc-ficha-nombre">{{ nombreVisible(socio) }}</h3>
           <p class="pt-suave">N.º {{ numero(socio) }} · desde {{ altaTexto(socio) }}</p>
         </div>
         @if (socio.estado === 'INACTIVO') {
@@ -169,8 +169,12 @@
       }
 
       <dl class="soc-datos">
-        <dt>DNI</dt><dd>{{ socio.dni ? dniConPuntos(socio.dni) : 'Sin DNI' }}</dd>
-        <dt>Nacimiento</dt><dd>{{ nacimientoTexto(socio) }}</dd>
+        @if (socio.tipoPersona === 'EMPRESA') {
+          <dt>Tipo</dt><dd>Empresa / entidad</dd>
+        } @else {
+          <dt>DNI</dt><dd>{{ socio.dni ? dniConPuntos(socio.dni) : 'Sin DNI' }}</dd>
+          <dt>Nacimiento</dt><dd>{{ nacimientoTexto(socio) }}</dd>
+        }
         <dt>Teléfono</dt><dd>{{ socio.telefono || 'Sin teléfono' }}</dd>
         <dt>Email</dt><dd class="soc-cortar">{{ socio.email || 'Sin email' }}</dd>
         <dt>Dirección</dt><dd>{{ socio.direccion || 'Sin dirección' }}</dd>
@@ -201,7 +205,7 @@
           </div>
         } @else {
           <fieldset class="soc-elegir-grupos">
-            <legend class="pt-oculto">Grupos de {{ socio.nombre }} {{ socio.apellido }}</legend>
+            <legend class="pt-oculto">Grupos de {{ nombreVisible(socio) }}</legend>
             @for (actividad of actividades(); track actividad.id) {
               <label class="soc-opcion">
                 <input type="checkbox" [checked]="grupoMarcado(actividad.id)"
@@ -246,11 +250,17 @@
           <p class="form-error panel-error">{{ mensajeError() }}</p>
         }
         <div class="form-grid">
-          <label><span>Nombre</span><input name="socioNombre" [(ngModel)]="socioForm.nombre" /></label>
-          <label><span>Apellido</span><input name="socioApellido" [(ngModel)]="socioForm.apellido" /></label>
+          <label><span>Tipo de participante</span><select name="socioTipoPersona" [(ngModel)]="socioForm.tipoPersona"><option value="PERSONA">Persona</option><option value="EMPRESA">Empresa / entidad</option></select></label>
+          @if (socioForm.tipoPersona === 'EMPRESA') {
+            <label class="wide"><span>Razón social</span><input name="socioRazonSocial" [(ngModel)]="socioForm.razonSocial" required minlength="2" maxlength="200" /></label>
+          } @else {
+            <label><span>Nombre</span><input name="socioNombre" [(ngModel)]="socioForm.nombre" maxlength="50" /></label>
+            <label><span>Apellido</span><input name="socioApellido" [(ngModel)]="socioForm.apellido" maxlength="50" /></label>
+            <p class="help-text wide">Completá al menos nombre o apellido. Si el padrón está incompleto, dejá vacío el dato desconocido.</p>
+          }
           <label><span>DNI</span><input name="socioDni" [(ngModel)]="socioForm.dni" /></label>
           <label><span>Email</span><input type="email" name="socioEmail" [(ngModel)]="socioForm.email" /></label>
-          <label><span>Fecha de nacimiento</span><input type="date" name="socioFechaNacimiento" [(ngModel)]="socioForm.fechaNacimiento" /></label>
+          @if (socioForm.tipoPersona !== 'EMPRESA') { <label><span>Fecha de nacimiento</span><input type="date" name="socioFechaNacimiento" [(ngModel)]="socioForm.fechaNacimiento" /></label> }
           <label><span>Teléfono</span><input name="socioTelefono" [(ngModel)]="socioForm.telefono" /></label>
           <label class="wide"><span>Dirección</span><textarea name="socioDireccion" [(ngModel)]="socioForm.direccion"></textarea></label>
           <label><span>Estado</span><select name="socioEstado" [(ngModel)]="socioForm.estado"><option value="ACTIVO">ACTIVO</option><option value="INACTIVO">INACTIVO</option></select></label>
@@ -336,7 +346,7 @@
           <button class="secondary-action compact" type="button" (click)="descargarPlantillaSocios()">Descargar plantilla CSV</button>
         </div>
         <p class="help-text">
-          Obligatorios: nombre, apellido y DNI. Opcionales: número de socio, teléfono, email, fecha de nacimiento, fecha de alta, dirección y estado.
+          Tipo: PERSONA o EMPRESA (por defecto PERSONA). Las personas requieren al menos nombre o apellido; las empresas, razón social. El DNI es opcional en esta importación. Se conservan los números de socio informados.
           Si dejas el número de socio vacio, el sistema lo asigna automáticamente.
         </p>
         <div class="filters">

@@ -7,6 +7,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.persistence.Column;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
@@ -18,13 +20,27 @@ public class Socio {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    @NotBlank(message = "El nombre es obligatorio")
-    @Size(min = 2, max = 50, message = "El nombre debe tener entre 2 y 50 caracteres")
-    private String nombre;
+    @Size(max = 50)
+    private String nombre = "";
 
-    @NotBlank(message = "El apellido es obligatorio")
-    @Size(min = 2, max = 50, message = "El apellido debe tener entre 2 y 50 caracteres")
-    private String apellido;
+    @Size(max = 50)
+    private String apellido = "";
+
+    @Column(nullable = false, length = 10)
+    private String tipoPersona = "PERSONA";
+
+    @Column(length = 200)
+    private String razonSocial;
+
+    public String getTipoPersona() { return tipoPersona; }
+    public void setTipoPersona(String value) { tipoPersona = value; }
+    public String getRazonSocial() { return razonSocial; }
+    public void setRazonSocial(String value) { razonSocial = value; }
+
+    @AssertTrue(message = "La identidad del participante no es válida")
+    public boolean isIdentidadValida() {
+        return IdentidadSocio.de(tipoPersona, razonSocial, nombre, apellido).error() == null;
+    }
 
     @Size(min = 7, max = 10, message = "El DNI debe tener entre 7 y 10 caracteres")
     private String dni;
@@ -69,7 +85,8 @@ public class Socio {
     }
 
     public String getNombre() {
-        return nombre;
+        // Compatibilidad: cuotas, recibos y reportes previos muestran la razón social.
+        return "EMPRESA".equals(tipoPersona) ? razonSocial : nombre;
     }
 
     public String getApellido() {

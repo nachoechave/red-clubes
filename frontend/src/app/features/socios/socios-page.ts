@@ -11,7 +11,7 @@ import { InscripcionService } from '../inscripciones/inscripcion.service';
 import { ImportacionIntegralResultado, SocioService } from './socio.service';
 import { SociosStore } from './socios.store';
 import {
-  crearSocioVacio, payloadSocio, socioAltaTexto, socioEdad, socioIniciales, socioNacimientoTexto, socioNumero,
+  crearSocioVacio, payloadSocio, errorIdentidad, socioNombre, socioAltaTexto, socioEdad, socioIniciales, socioNacimientoTexto, socioNumero,
 } from './socio-texto';
 import { CuentaSocio, POR_PAGINA, cuentaDelSocio, detalleDeuda, dniConPuntos, singular, totalPaginas } from './socios.logic';
 
@@ -108,6 +108,7 @@ export class SociosPage {
 
   protected readonly formatearImporte = formatearImporte;
   protected readonly iniciales = socioIniciales;
+  protected readonly nombreVisible = socioNombre;
   protected readonly nacimientoTexto = socioNacimientoTexto;
   protected readonly numero = socioNumero;
   protected readonly altaTexto = socioAltaTexto;
@@ -193,6 +194,7 @@ export class SociosPage {
 
   /** "DNI 12.345.678 · 74 años", con lo que haya cargado. */
   protected datosCortos(socio: SocioVista): string {
+    if (socio.tipoPersona === 'EMPRESA') return 'Empresa / entidad';
     const edad = socioEdad(socio);
     const dni = socio.dni ? `DNI ${dniConPuntos(socio.dni)}` : 'Sin DNI';
     return edad === null ? dni : `${dni} · ${edad} ${edad === 1 ? 'año' : 'años'}`;
@@ -262,7 +264,7 @@ export class SociosPage {
   protected editar(socio: SocioVista): void {
     this.error.set('');
     this.socioEditando.set(socio);
-    this.socioForm = { ...socio, dni: socio.dni ?? '' };
+    this.socioForm = { ...socio, tipoPersona: socio.tipoPersona ?? 'PERSONA', razonSocial: socio.razonSocial ?? '', dni: socio.dni ?? '' };
   }
 
   protected cerrarEdicion(): void {
@@ -277,8 +279,9 @@ export class SociosPage {
       return;
     }
     this.error.set('');
-    if (!this.socioForm.nombre.trim() || !this.socioForm.apellido.trim()) {
-      this.error.set('Completá nombre y apellido para guardar los cambios.');
+    const problema = errorIdentidad(this.socioForm);
+    if (problema) {
+      this.error.set(problema);
       return;
     }
     this.socioService.actualizar(clubId, editando.id, payloadSocio(this.socioForm)).subscribe({
@@ -391,15 +394,16 @@ export class SociosPage {
 
   protected descargarPlantillaIntegral(): void {
     const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-    const columnas = ['nombre', 'apellido', 'dni', 'numero_socio', 'telefono', 'email', 'fecha_nacimiento', 'fecha_alta', 'direccion', 'estado', ...meses];
-    const ejemplo = ['Ana', 'Perez', '12345678', '25', '', '', '', '', '', 'ACTIVO', 'Pagó', 'No pagó', ...Array(10).fill('')];
+    const columnas = ['nombre', 'apellido', 'dni', 'numero_socio', 'telefono', 'email', 'fecha_nacimiento', 'fecha_alta', 'direccion', 'estado', 'tipo_persona', 'razon_social', ...meses];
+    const ejemplo = ['Ana', 'Perez', '12345678', '25', '', '', '', '', '', 'ACTIVO', 'PERSONA', '', 'Pagó', 'No pagó', ...Array(10).fill('')];
     descargarCsv('plantilla-socios-cuotas-historicas.csv', [columnas, ejemplo]);
   }
 
   protected descargarPlantillaSocios(): void {
     descargarCsv('plantilla-importacion-socios.csv', [
-      ['nombre', 'apellido', 'dni', 'numero_socio', 'telefono', 'email', 'fecha_nacimiento', 'fecha_alta', 'direccion', 'estado'],
-      ['Ana', 'Perez', '12345678', '25', '2215551234', 'ana@example.com', '1980-05-10', '2020-01-15', 'Calle 1 123', 'ACTIVO'],
+      ['nombre', 'apellido', 'dni', 'numero_socio', 'telefono', 'email', 'fecha_nacimiento', 'fecha_alta', 'direccion', 'estado', 'tipo_persona', 'razon_social'],
+      ['Ana', 'Perez', '12345678', '25', '2215551234', 'ana@example.com', '1980-05-10', '2020-01-15', 'Calle 1 123', 'ACTIVO', 'PERSONA', ''],
+      ['', '', '', '26', '', '', '', '', 'Calle 2 456', 'ACTIVO', 'EMPRESA', 'Empresa de ejemplo S.A.'],
     ]);
   }
 
@@ -412,7 +416,7 @@ export class SociosPage {
 
 /** CSV separado por ";" con BOM, para que Excel lo abra con acentos. */
 function descargarCsv(nombre: string, filas: string[][]): void {
-  const contenido = '﻿' + filas.map((fila) => fila.join(';')).join('\r\n') + '\r\n';
+  const contenido = '﻿' + filas.map((fila) => fila.map(v => /[";\r\n]/.test(v) ? '"' + v.replaceAll('"', '""') + '"' : v).join(';')).join('\r\n') + '\r\n';
   const url = URL.createObjectURL(new Blob([contenido], { type: 'text/csv;charset=utf-8' }));
   const enlace = document.createElement('a');
   enlace.href = url;
