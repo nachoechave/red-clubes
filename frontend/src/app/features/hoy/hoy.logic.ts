@@ -25,6 +25,17 @@ export interface PendienteHoy {
   seccion: string;
 }
 
+export interface IndicadorHoy {
+  label: string;
+  value: string;
+  change: string;
+}
+
+export interface MovimientoHoy {
+  descripcion: string;
+  momento: string;
+}
+
 export interface AtajoHoy {
   texto: string;
   seccion: string;
@@ -60,6 +71,20 @@ export function esDiaDeClase(dias: string | null | undefined, fecha: Date): bool
 function minutosDesdeMedianoche(hora: string): number {
   const [horas, minutos] = hora.split(':').map(Number);
   return horas * 60 + minutos;
+}
+
+/** "Miércoles 16 de diciembre". */
+export function fechaDeHoy(fecha: Date): string {
+  const texto = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }).format(fecha).replace(',', '');
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/** Aviso de la clase destacada: "En curso", "Empieza en 25 min" o "Más tarde, a las 18:30". */
+export function avisoDelGrupo(grupo: Pick<GrupoHoy, 'estado' | 'hora'>, ahora: Date): string {
+  if (grupo.estado === 'ahora') return 'En curso';
+  const faltan = minutosDesdeMedianoche(grupo.hora) - (ahora.getHours() * 60 + ahora.getMinutes());
+  if (grupo.estado === 'despues' && faltan > 0 && faltan <= 60) return `Empieza en ${faltan} min`;
+  return `Más tarde, a las ${grupo.hora}`;
 }
 
 export function estadoDelGrupo(hora: string, ahora: Date): EstadoGrupoHoy {

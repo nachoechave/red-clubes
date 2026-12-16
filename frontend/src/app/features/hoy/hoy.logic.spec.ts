@@ -1,6 +1,8 @@
 import { ActividadVista } from '../../core/models/gestion.models';
 import {
+  avisoDelGrupo,
   estadoDelGrupo,
+  fechaDeHoy,
   horaDeInicio,
   inicialesDelClub,
   plural,
@@ -83,5 +85,15 @@ describe('pantalla Hoy · lógica', () => {
     expect(inicialesDelClub('Club Atlético Ensenada')).toBe('CAE');
     expect(inicialesDelClub('Club de Pesca del Sur')).toBe('CPS');
     expect(inicialesDelClub('')).toBe('RC');
+  });
+
+  it('escribe la fecha del encabezado en castellano, con mayúscula inicial', () => {
+    expect(fechaDeHoy(jueves(9))).toBe('Jueves 10 de diciembre');
+  });
+
+  it('avisa si la clase destacada está en curso, empieza pronto o es más tarde', () => {
+    expect(avisoDelGrupo({ estado: 'ahora', hora: '18:00' }, jueves(18, 20))).toBe('En curso');
+    expect(avisoDelGrupo({ estado: 'despues', hora: '18:30' }, jueves(18, 5))).toBe('Empieza en 25 min');
+    expect(avisoDelGrupo({ estado: 'despues', hora: '18:30' }, jueves(16))).toBe('Más tarde, a las 18:30');
   });
 });

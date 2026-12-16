@@ -202,6 +202,8 @@ export class App {
 
     return true;
   }).map(item => ({ ...item, label: item.id === 'clubes' ? this.institucionesLabel() : item.id === 'socios' ? this.participantesLabel()
+    // El superusuario ve el estado de toda la red, no el día de un club.
+    : item.id === 'dashboard' && this.currentUser()?.rol === 'SUPERUSUARIO' ? 'Inicio'
     : item.id === 'actividades' ? this.gruposStore.titulo() : item.label })));
 
   protected sectionTitle = computed(() => this.navItems().find((item) => item.id === this.activeSection())?.label ?? 'Inicio');

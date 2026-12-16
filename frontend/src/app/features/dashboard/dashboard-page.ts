@@ -23,8 +23,8 @@ export function normalizarBarras(datos: { valor: number }[]): number[] {
 }
 
 /**
- * Inicio. El superusuario ve el estado de la red; el resto ve "Hoy" (atajos, pendientes y los
- * grupos del día) y después los indicadores del club. App carga los datos; esta pantalla los lee.
+ * Inicio. El superusuario ve el estado de la red; el resto ve "Hoy": la próxima clase, lo que hay
+ * que resolver, los indicadores del club y la agenda del día. App carga los datos; esta pantalla los lee.
  */
 @Component({
   selector: 'app-dashboard-page',
@@ -52,7 +52,7 @@ export class DashboardPage {
   protected readonly esSuperusuario = computed(() => this.sesion.usuario()?.rol === 'SUPERUSUARIO');
 
   /** Hora actual, para el programa del día. Se actualiza cada minuto. */
-  private readonly ahora = signal(new Date());
+  protected readonly ahora = signal(new Date());
 
   private readonly socios = this.club.socios;
   private readonly actividades = this.club.actividades;

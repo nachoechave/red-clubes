@@ -1,18 +1,13 @@
-            @if (esSuperusuario()) {
-              <div class="page-head dashboard-head row">
-                <div>
-                  <p class="eyebrow">Centro de control municipal</p>
-                  <h2>Estado general de la red</h2>
-                  <p>Indicadores operativos de {{ nombreClubActivo() }} para el período actual.</p>
-                </div>
-              </div>
-            } @else {
+            @if (!esSuperusuario()) {
               <app-hoy
                 [clubNombre]="nombreClubActivo()"
                 [logoUrl]="logoClubActivo()"
+                [ahora]="ahora()"
                 [atajos]="atajosHoy()"
                 [pendientes]="pendientesHoy()"
                 [grupos]="programaHoy()"
+                [indicadores]="metrics()"
+                [movimientos]="dashboard()?.movimientos ?? []"
                 [mostrarPrograma]="seccionDisponible('actividades')"
                 [cargando]="dashboardCargando()"
                 [error]="dashboardError()"
@@ -21,13 +16,14 @@
                 (abrirGrupo)="abrirGrupo($event)"
                 (reintentar)="reintentar()"
               />
-              <div class="page-head dashboard-head row hoy-indicadores">
+            } @else {
+              <div class="page-head dashboard-head row">
                 <div>
-                  <h2>Indicadores del período</h2>
-                  <p>Resumen operativo de {{ nombreClubActivo() }}.</p>
+                  <p class="eyebrow">Centro de control municipal</p>
+                  <h2>Estado general de la red</h2>
+                  <p>Indicadores operativos de {{ nombreClubActivo() }} para el período actual.</p>
                 </div>
               </div>
-            }
 
             <div class="metric-grid civic-kpis">
               @for (metric of metrics(); track metric.label) {
@@ -137,3 +133,4 @@
                 </div>
               </article>
             </div>
+            }
