@@ -25,6 +25,8 @@
               }
             ],
             "styles": [
+              "@fontsource-variable/inter/wght.css",
+              "@fontsource-variable/outfit/wght.css",
               "src/styles.css",
               "src/app/app.css",
               "src/app/app-legacy-features.css",

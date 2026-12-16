@@ -130,20 +130,21 @@ export class App {
   protected asistenciaDisponible(grupo: ActividadVista): boolean {
     return this.gruposStore.asistenciaDisponible(grupo);
   }
-  protected readonly baseNavItems = [
+  /** Orden y grupos del menú lateral: primero lo del día, después por tarea (ver DESIGN.md). */
+  protected readonly baseNavItems: { id: string; label: string; icon: string; grupo?: string }[] = [
     { id: 'consulta-global', label: 'Consulta institucional', icon: 'users' },
-    { id: 'dashboard', label: 'Dashboard', icon: 'home' },
-    { id: 'socios', label: 'Socios', icon: 'users' },
-    { id: 'solicitudes', label: 'Solicitudes', icon: 'add' },
-    { id: 'clubes', label: 'Clubes', icon: 'home' },
-    { id: 'actividades', label: 'Actividades', icon: 'music' },
-    { id: 'inscripciones', label: 'Inscripciones', icon: 'add' },
-    { id: 'asistencias', label: 'Asistencias', icon: 'check' },
-    { id: 'cuotas', label: 'Cuotas y pagos', icon: 'receipt' },
-    { id: 'deudores', label: 'Deudores', icon: 'receipt' },
-    { id: 'reportes', label: 'Reportes', icon: 'chart' },
-    { id: 'usuarios', label: 'Usuarios y roles', icon: 'key' },
-    { id: 'configuracion', label: 'Configuración', icon: 'settings' },
+    { id: 'dashboard', label: 'Hoy', icon: 'home' },
+    { id: 'socios', label: 'Socios', icon: 'users', grupo: 'Personas' },
+    { id: 'solicitudes', label: 'Solicitudes', icon: 'add', grupo: 'Personas' },
+    { id: 'inscripciones', label: 'Inscripciones', icon: 'add', grupo: 'Personas' },
+    { id: 'actividades', label: 'Actividades', icon: 'music', grupo: 'Actividades' },
+    { id: 'asistencias', label: 'Asistencias', icon: 'check', grupo: 'Actividades' },
+    { id: 'cuotas', label: 'Cuotas y pagos', icon: 'receipt', grupo: 'Dinero' },
+    { id: 'deudores', label: 'Deudores', icon: 'receipt', grupo: 'Dinero' },
+    { id: 'reportes', label: 'Reportes', icon: 'chart', grupo: 'Dinero' },
+    { id: 'clubes', label: 'Clubes', icon: 'home', grupo: 'Administración' },
+    { id: 'usuarios', label: 'Usuarios y roles', icon: 'key', grupo: 'Administración' },
+    { id: 'configuracion', label: 'Configuración', icon: 'settings', grupo: 'Administración' },
   ];
 
   constructor() {

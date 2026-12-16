@@ -4,7 +4,7 @@ app-root {
   --green-800: var(--color-primary-dark);
   --green-700: var(--color-primary);
   --green-100: var(--color-primary-soft);
-  --navy: #153e36;
+  --navy: var(--color-ink);
   --teal: #168c83;
   --gold: #f59e0b;
   --blue-600: #2563eb;
@@ -18,7 +18,7 @@ app-root {
   display: block;
   min-height: 100dvh;
   color: var(--ink);
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-interface);
 }
 
 button,
@@ -46,8 +46,8 @@ button:disabled {
   padding: 32px;
   position: relative;
   background:
-    linear-gradient(130deg, transparent 0 58%, rgba(38, 166, 111, 0.2) 58% 65%, transparent 65%),
-    linear-gradient(155deg, transparent 0 44%, rgba(51, 183, 126, 0.34) 44% 52%, transparent 52%),
+    linear-gradient(130deg, transparent 0 58%, rgba(19, 149, 159, 0.2) 58% 65%, transparent 65%),
+    linear-gradient(155deg, transparent 0 44%, rgba(19, 149, 159, 0.34) 44% 52%, transparent 52%),
     #f8fbfd;
 }
 
@@ -60,7 +60,7 @@ button:disabled {
   left: -16vw;
   bottom: -7vh;
   border-radius: 50% 50% 0 0;
-  background: rgba(20, 145, 78, 0.58);
+  background: rgba(19, 149, 159, 0.58);
   transform: rotate(8deg);
 }
 
@@ -68,7 +68,7 @@ button:disabled {
   left: auto;
   right: -18vw;
   bottom: -12vh;
-  background: rgba(43, 178, 121, 0.36);
+  background: rgba(19, 149, 159, 0.36);
   transform: rotate(-11deg);
 }
 
@@ -162,13 +162,13 @@ input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--green-700);
-  box-shadow: 0 0 0 3px rgba(17, 134, 61, 0.12);
+  box-shadow: 0 0 0 3px rgba(11, 116, 128, 0.12);
 }
 
 .primary-action {
   border: 1px solid var(--green-800);
   border-radius: 4px;
-  background: linear-gradient(180deg, #129447, #0d762f);
+  background: var(--color-primary);
   color: white;
   min-height: 44px;
   padding: 0 18px;
@@ -424,7 +424,7 @@ textarea:focus {
 .nav-item.active {
   background: linear-gradient(90deg, #10a6a8, #11937f);
   color: #fff;
-  box-shadow: 0 10px 22px rgba(17, 157, 164, 0.2);
+  box-shadow: 0 10px 22px rgba(11, 116, 128, 0.2);
 }
 
 .nav-icon,
@@ -622,8 +622,8 @@ h3 {
 }
 
 .data-pill.real {
-  background: #dff5f2;
-  color: #08766f;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
 }
 
 .backend-bar-chart {
@@ -678,8 +678,8 @@ h3 {
 }
 
 .insight-strip.success {
-  background: #dff5f2;
-  color: #08766f;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
 }
 
 .mini-list {
@@ -709,13 +709,13 @@ h3 {
   width: 42px;
   height: 42px;
   border-radius: 8px;
-  background: #dff5f2;
+  background: var(--color-primary-soft);
 }
 
 .mini-thumb.activity {
   background:
     radial-gradient(circle at center, #119da4 0 8px, transparent 9px),
-    #dff5f2;
+    var(--color-primary-soft);
 }
 
 .mini-thumb.warning {
@@ -725,8 +725,8 @@ h3 {
 }
 
 .avatar.soft {
-  background: #dff5f2;
-  color: #08766f;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
 }
 
 .birthday-grid {
@@ -911,7 +911,7 @@ h3 {
   position: sticky;
   right: 0;
   background: inherit;
-  box-shadow: -8px 0 12px -10px rgba(24, 33, 30, 0.25);
+  box-shadow: -8px 0 12px -10px rgba(20, 33, 61, 0.25);
 }
 
 .socios-table tr {
@@ -924,7 +924,7 @@ h3 {
 
 .selectable-row:hover,
 .selectable-row.selected {
-  background: #f2fbf8;
+  background: var(--color-primary-soft);
 }
 
 .table-person {

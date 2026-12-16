@@ -130,8 +130,10 @@
           <div><strong>Red Clubes</strong><span>Municipalidad de Ensenada</span></div>
         </div>
         <nav class="sidebar-nav" aria-label="Navegación principal">
-          <span class="nav-section-label">Gestión</span>
           @for (item of navItems(); track item.id) {
+            @if (item.grupo && item.grupo !== navItems()[$index - 1]?.grupo) {
+              <span class="nav-section-label">{{ item.grupo }}</span>
+            }
             <button
               type="button"
               class="nav-item"

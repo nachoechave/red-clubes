@@ -1,9 +1,9 @@
 :host {
-  --hoy-tinta: #121a2b;
+  --hoy-tinta: var(--color-ink);
   --hoy-tinta-suave: #545b6a;
-  --hoy-verde-texto: #067741;
+  --hoy-verde-texto: var(--color-primary-dark);
   --hoy-linea: #d9d6ce;
-  --hoy-display: 'Big Shoulders Display', var(--font-display);
+  --hoy-display: var(--font-display);
   display: flex;
   flex-direction: column;
   gap: 40px;
@@ -33,7 +33,7 @@
 }
 
 .hoy-hero::after {
-  background: linear-gradient(90deg, rgba(4, 61, 45, 0.95) 0%, rgba(7, 140, 76, 0.82) 40%, rgba(7, 140, 76, 0.2) 72%, rgba(7, 140, 76, 0) 100%);
+  background: linear-gradient(90deg, rgba(20, 33, 61, 0.95) 0%, rgba(11, 116, 128, 0.82) 40%, rgba(11, 116, 128, 0.2) 72%, rgba(11, 116, 128, 0) 100%);
 }
 
 .hoy-hero-cuerpo {
