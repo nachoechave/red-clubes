@@ -7,6 +7,7 @@ import com.redclubes.backend.socios.SocioRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -45,12 +46,13 @@ public class ConsultaGlobalController {
     @GetMapping("/clubes")
     public List<ResumenClub> resumen(@RequestHeader("Authorization") String authorization) {
         autorizar(authorization);
-        Map<Long,List<Socio>> porClub = socios.findAll().stream().filter(s -> s.getClub()!=null)
-                .collect(java.util.stream.Collectors.groupingBy(s -> s.getClub().getId()));
+        Map<Long, long[]> conteos = new HashMap<>();
+        for (Object[] fila : socios.contarPorClub()) {
+            conteos.put((Long) fila[0], new long[] {numero(fila[1]), numero(fila[2])});
+        }
         return clubes.findAll().stream().map(c -> {
-            List<Socio> lista=porClub.getOrDefault(c.getId(),List.of());
-            return new ResumenClub(c.getId(),c.getNombre(),lista.size(),
-                    lista.stream().filter(s -> "ACTIVO".equals(s.getEstado())).count());
+            long[] conteo = conteos.getOrDefault(c.getId(), new long[] {0, 0});
+            return new ResumenClub(c.getId(), c.getNombre(), conteo[0], conteo[1]);
         }).toList();
     }
 
@@ -62,20 +64,42 @@ public class ConsultaGlobalController {
             throw new IllegalArgumentException("Institución inexistente");
         }
         List<Socio> lista=clubId==null? socios.findAll() : socios.findByClubId(clubId);
+        if (lista.isEmpty()) {
+            return List.of();
+        }
         // Resumen de estados históricos declarados; no representa deuda monetaria.
+        // Una sola consulta agrupada en lugar de una por socio.
+        Map<String, int[]> historial = historialPorSocio(clubId);
         return lista.stream().map(s -> {
-            List<Map<String,Object>> historial=jdbc.queryForList(
-                    "SELECT estado, COUNT(*) cantidad FROM historial_cuota_importada "+
-                    "WHERE club_id=? AND socio_id=? GROUP BY estado",s.getClub().getId(),s.getId());
-            int pagos=0, pendientes=0;
-            for(Map<String,Object> estado:historial) {
-                int cantidad=((Number)estado.get("cantidad")).intValue();
-                if("PAGADO".equals(estado.get("estado")))pagos+=cantidad;
-                if("PENDIENTE".equals(estado.get("estado")))pendientes+=cantidad;
-            }
+            int[] conteo = historial.getOrDefault(clave(s.getClub().getId(), s.getId()), new int[] {0, 0});
             return new SocioConsulta(s.getId(),s.getClub().getId(),s.getNombre(),s.getApellido(),
                     s.getDni(),s.getNumeroSocio(),s.getEstado(),s.getTelefono(),s.getEmail(),
-                    s.getDireccion(),s.getFechaNacimiento(),s.getFechaAlta(),pagos,pendientes);
+                    s.getDireccion(),s.getFechaNacimiento(),s.getFechaAlta(),conteo[0],conteo[1]);
         }).toList();
+    }
+
+    /** Clave club+socio -> [meses pagados, meses pendientes] del historial importado. */
+    private Map<String, int[]> historialPorSocio(Long clubId) {
+        String sql = "SELECT club_id, socio_id, estado, COUNT(*) cantidad FROM historial_cuota_importada "
+                + (clubId == null ? "" : "WHERE club_id=? ")
+                + "GROUP BY club_id, socio_id, estado";
+        List<Map<String, Object>> filas = clubId == null ? jdbc.queryForList(sql) : jdbc.queryForList(sql, clubId);
+        Map<String, int[]> resultado = new HashMap<>();
+        for (Map<String, Object> fila : filas) {
+            int[] conteo = resultado.computeIfAbsent(
+                    clave(numero(fila.get("club_id")), numero(fila.get("socio_id"))), k -> new int[] {0, 0});
+            int cantidad = (int) numero(fila.get("cantidad"));
+            if ("PAGADO".equals(fila.get("estado"))) conteo[0] += cantidad;
+            if ("PENDIENTE".equals(fila.get("estado"))) conteo[1] += cantidad;
+        }
+        return resultado;
+    }
+
+    private static String clave(long clubId, long socioId) {
+        return clubId + ":" + socioId;
+    }
+
+    private static long numero(Object valor) {
+        return valor == null ? 0 : ((Number) valor).longValue();
     }
 }

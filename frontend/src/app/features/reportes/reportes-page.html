@@ -1,0 +1,114 @@
+<div class="page-head row">
+  <div>
+    <h2>Reportes</h2>
+    <p>Reportes de {{ nombreClubActivo() }}</p>
+  </div>
+  <label class="select-label">Año:
+    <input type="number" min="2000" max="2100" [(ngModel)]="anio" (change)="cambiarAnio()" />
+  </label>
+</div>
+<div class="filters" aria-label="Filtros de reportes">
+  <label class="select-label">Desde:<input type="date" [(ngModel)]="desde" /></label>
+  <label class="select-label">Hasta:<input type="date" [(ngModel)]="hasta" /></label>
+  <label class="select-label">Grupo:
+    <select [(ngModel)]="actividadId">
+      <option value="TODAS">Todas</option>
+      @for (actividad of actividades(); track actividad.id) {
+        <option [value]="actividad.id">{{ actividad.nombre }}</option>
+      }
+    </select>
+  </label>
+  <label class="select-label">Estado del participante:
+    <select [(ngModel)]="estadoSocio">
+      <option value="TODOS">Todos</option>
+      <option value="ACTIVO">Activo</option>
+      <option value="INACTIVO">Inactivo</option>
+    </select>
+  </label>
+  <button class="secondary-action" type="button" (click)="aplicarFiltros()">Aplicar filtros</button>
+</div>
+@if (error()) {
+  <p class="form-error panel-error" role="alert">{{ error() }}</p>
+}
+<div class="reports-grid">
+  <article class="metric-card report-metric">
+    <span class="material-metric-icon groups" aria-hidden="true"><svg lucideUsers></svg></span>
+    <span>{{ participantesLabel() }}</span>
+    <strong>{{ sociosTotal() }}</strong>
+    <small>{{ sociosActivos() }} activos</small>
+  </article>
+  <article class="metric-card report-metric">
+    <span class="material-metric-icon event-available" aria-hidden="true"><svg lucideCalendarDays></svg></span>
+    <span>Grupos</span>
+    <strong>{{ actividadesActivas() }}</strong>
+    <small>{{ inscriptosTotal() }} inscriptos</small>
+  </article>
+  @if (moduloActivo('CUOTAS')) {
+  <article class="metric-card report-metric">
+    <span class="material-metric-icon payments" aria-hidden="true"><svg lucideWalletCards></svg></span>
+    <span>Ingreso cobrado</span>
+    <strong>{{ formatearImporte(totalCobrado()) }}</strong>
+    <small>Pagos activos en {{ anio }}</small>
+  </article>
+  }
+  @if (moduloActivo('CUOTAS')) {
+  <article class="metric-card report-metric">
+    <span class="material-metric-icon account-balance-wallet" aria-hidden="true"><svg lucideWalletCards></svg></span>
+    <span>Deuda</span>
+    <strong>{{ formatearImporte(deuda().total) }}</strong>
+    <small>{{ deuda().cantidad }} cuotas pendientes</small>
+  </article>
+  }
+
+  <article class="panel">
+    <h3><span class="panel-title-icon groups" aria-hidden="true"><svg lucideUsers></svg></span>Cantidad de {{ participantesLabel().toLowerCase() }}</h3>
+    <div class="report-list">
+      <div class="report-row"><strong>Total</strong><span>{{ sociosTotal() }}</span></div>
+      <div class="report-row"><strong>Activos</strong><span>{{ sociosActivos() }}</span></div>
+      <div class="report-row"><strong>Inactivos</strong><span>{{ sociosInactivos() }}</span></div>
+      @if (moduloActivo('CUOTAS')) { <div class="report-row"><strong>Con deuda</strong><span>{{ reportes()?.sociosConDeuda ?? 0 }}</span></div> }
+    </div>
+  </article>
+
+  <article class="panel">
+    <h3><span class="panel-title-icon event-available" aria-hidden="true"><svg lucideCalendarDays></svg></span>Inscripciones actuales por grupo</h3>
+    <div class="report-list">
+      <div class="report-row"><strong>Total</strong><span>{{ actividades().length }}</span></div>
+      <div class="report-row"><strong>Activas</strong><span>{{ actividadesActivas() }}</span></div>
+      <div class="report-row"><strong>Plazas con cupo definido</strong><span>{{ cupoTotal() }}</span></div>
+      <div class="report-row"><strong>Inscripciones activas</strong><span>{{ inscriptosTotal() }}</span></div>
+      @for (grupo of actividades(); track grupo.id) {
+        <div class="report-row"><strong>{{ grupo.nombre }}</strong><span>{{ grupo.inscriptos }} {{ participantesLabel().toLowerCase() }}</span></div>
+      }
+    </div>
+  </article>
+
+  @if (moduloActivo('CUOTAS')) {
+  <article class="panel report-wide">
+    <h3><span class="panel-title-icon" aria-hidden="true"><svg lucideChartNoAxesColumnIncreasing></svg></span>Entrada de dinero por mes</h3>
+    <div class="monthly-revenue-chart" role="group" aria-label="Ingresos cobrados por mes">
+      @for (mes of reportes()?.pagosPorMes ?? []; track mes.mes) {
+        <div class="revenue-month">
+          <div class="revenue-bar-track">
+            <span class="revenue-bar" [class.has-revenue]="mes.valor > 0" [style.height.%]="alturaPagos(mes.valor)" [title]="mes.mes + ': ' + formatearImporte(mes.valor)"></span>
+          </div>
+          <span class="revenue-month-label">{{ mes.mes }}</span>
+          <small class="revenue-month-total">{{ formatearImporte(mes.valor) }}</small>
+        </div>
+      }
+    </div>
+  </article>
+  }
+
+  @if (moduloActivo('CUOTAS')) {
+  <article class="panel">
+    <h3><span class="panel-title-icon account-balance-wallet" aria-hidden="true"><svg lucideWalletCards></svg></span>Cantidad de deuda</h3>
+    <div class="report-list">
+      <div class="report-row"><strong>Total adeudado</strong><span>{{ formatearImporte(deuda().total) }}</span></div>
+      <div class="report-row"><strong>Pendiente</strong><span>{{ formatearImporte(deuda().pendiente) }}</span></div>
+      <div class="report-row"><strong>Vencida</strong><span>{{ formatearImporte(deuda().vencida) }}</span></div>
+      <div class="report-row"><strong>Cuotas con deuda</strong><span>{{ deuda().cantidad }}</span></div>
+    </div>
+  </article>
+  }
+</div>

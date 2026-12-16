@@ -25,7 +25,10 @@
               }
             ],
             "styles": [
-              "src/styles.css"
+              "src/styles.css",
+              "src/app/app.css",
+              "src/app/app-legacy-features.css",
+              "src/app/app-redesign.css"
             ]
           },
           "configurations": {

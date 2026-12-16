@@ -1,0 +1,135 @@
+<div class="page-head row">
+  <div>
+    <p class="eyebrow">Gestión de cobranza</p>
+    <h2>Deudores</h2>
+    <p>Estado de cuenta de los socios de {{ nombreClubActivo() }}.</p>
+  </div>
+  <span class="data-pill real">Actualizado desde cuotas</span>
+</div>
+
+<div class="metric-grid finance-kpis">
+  <article class="metric-card danger-kpi">
+    <span>Socios con deuda</span>
+    <strong>{{ deudores().length }}</strong>
+    <small>Requieren seguimiento</small>
+  </article>
+  <article class="metric-card">
+    <span>Deuda total</span>
+    <strong>{{ formatearImporte(deudaTotal()) }}</strong>
+    <small>Pendiente y vencida</small>
+  </article>
+  <article class="metric-card">
+    <span>Cuotas vencidas</span>
+    <strong>{{ cuotasVencidas() }}</strong>
+    <small>Fuera de termino</small>
+  </article>
+  <article class="metric-card">
+    <span>Socios al día</span>
+    <strong>{{ sociosAlDia() }}</strong>
+    <small>Sin deuda registrada</small>
+  </article>
+</div>
+
+<article class="panel">
+  <div class="panel-title row-title">
+    <div>
+      <span class="panel-kicker">Carga inicial</span>
+      <h3>Importar deuda histórica</h3>
+    </div>
+    <button class="secondary-action compact" type="button" (click)="descargarPlantilla()">Descargar plantilla CSV</button>
+  </div>
+  <p class="help-text">Usá las columnas DNI, período, importe y vencimiento. Formatos: período YYYY-MM y vencimiento YYYY-MM-DD. El archivo se valida completo antes de guardar.</p>
+  <div class="filters">
+    <label>
+      <span>Archivo CSV</span>
+      <input type="file" accept=".csv,text/csv" (change)="seleccionarArchivo($event)" />
+    </label>
+    <button
+      class="primary-action compact"
+      type="button"
+      [disabled]="!archivo() || importando()"
+      (click)="importar()"
+    >
+      {{ importando() ? 'Validando...' : 'Importar deuda' }}
+    </button>
+  </div>
+
+  @if (resultado(); as resultado) {
+    @if (resultado.valida) {
+      <p class="success-message" role="status">
+        {{ resultado.importadas }} de {{ resultado.totalFilas }} filas importadas correctamente.
+      </p>
+    } @else {
+      <div class="form-error panel-error" role="alert">
+        <strong>No se importo ninguna fila.</strong>
+        <span>Corregi los errores del archivo y volve a intentarlo.</span>
+      </div>
+      <div class="table-card compact-table">
+        <table>
+          <thead><tr><th>Fila</th><th>DNI</th><th>Error</th></tr></thead>
+          <tbody>
+            @for (error of resultado.errores; track $index) {
+              <tr>
+                <td>{{ error.fila || '-' }}</td>
+                <td>{{ error.dni || '-' }}</td>
+                <td>{{ error.mensaje }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</article>
+
+@if (error()) { <p class="form-error panel-error" role="alert">{{ error() }}</p> }
+
+<div class="filters">
+  <label class="search-field">
+    <span>Buscar socio</span>
+    <input type="search" placeholder="Nombre, DNI o número de socio" [(ngModel)]="busqueda" />
+  </label>
+</div>
+
+<div class="table-card">
+  <div class="table-toolbar">
+    <strong>{{ deudoresFiltrados().length }} socios con deuda</strong>
+    <span>Ordenados por mayor deuda.</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>N° socio</th>
+        <th>Socio</th>
+        <th>DNI</th>
+        <th>Pendientes</th>
+        <th>Vencidas</th>
+        <th>Total adeudado</th>
+        <th>Último período</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (estado of deudoresFiltrados(); track estado.socioId) {
+        <tr>
+          <td>{{ estado.numeroSocio ?? '-' }}</td>
+          <td><strong>{{ estado.socioNombre }}</strong></td>
+          <td>{{ estado.socioDni }}</td>
+          <td>{{ estado.cuotasPendientes }}</td>
+          <td><span class="badge pending">{{ estado.cuotasVencidas }}</span></td>
+          <td><strong>{{ formatearImporte(estado.deudaTotal) }}</strong></td>
+          <td>{{ estado.ultimoPeriodo ?? 'Sin período' }}</td>
+          <td>
+            <button class="secondary-action compact" type="button" (click)="verCuotas(estado.socioId)">
+              Ver cuotas
+            </button>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="8" class="empty-cell">No hay socios con deuda para mostrar.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

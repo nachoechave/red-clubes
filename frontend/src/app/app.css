@@ -1,4 +1,5 @@
-:host {
+/* Variables y base de la aplicación (antes :host de App; los estilos ahora son globales). */
+app-root {
   --green-900: var(--color-primary-deep);
   --green-800: var(--color-primary-dark);
   --green-700: var(--color-primary);
@@ -177,6 +178,16 @@ textarea:focus {
 .primary-action.compact {
   min-height: 34px;
   font-size: 13px;
+}
+
+/* Dentro de barras de acciones, un botón compacto conserva el tamaño de la barra. */
+.actions button.primary-action.compact,
+.card-actions button.primary-action.compact {
+  min-height: 32px;
+}
+
+.actions button.primary-action.compact {
+  font-size: 12px;
 }
 
 .secondary-action,
@@ -852,6 +863,7 @@ h3 {
 
 .socios-main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   min-width: 0;
 }
@@ -877,7 +889,6 @@ h3 {
 }
 
 .table-toolbar {
-  min-width: 900px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -887,7 +898,24 @@ h3 {
 }
 
 .socios-table table {
-  min-width: 900px;
+  min-width: 720px;
+}
+
+.socios-table th,
+.socios-table td {
+  white-space: nowrap;
+}
+
+.socios-table th:last-child,
+.socios-table td:last-child {
+  position: sticky;
+  right: 0;
+  background: inherit;
+  box-shadow: -8px 0 12px -10px rgba(24, 33, 30, 0.25);
+}
+
+.socios-table tr {
+  background: var(--surface, #fff);
 }
 
 .selectable-row {
@@ -1026,4 +1054,40 @@ h3 {
 .enrollment-option small {
   color: var(--muted);
   margin-top: 2px;
+}
+
+/* Cambio de contraseña obligatorio: una sola tarjeta centrada. */
+.login-shell.password-shell {
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 32px 20px;
+  background: var(--color-background);
+}
+
+.password-shell .login-card {
+  padding: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.password-shell .login-card h1 {
+  font-size: 30px;
+}
+
+.password-shell .brand-mark.large {
+  width: 200px;
+  height: 80px;
+  margin: 0 0 20px;
+}
+
+.password-shell .link-action {
+  display: block;
+  margin: 18px auto 0;
+  color: var(--color-text-muted);
+}
+
+.password-shell .link-action:hover {
+  color: var(--color-primary-dark);
 }

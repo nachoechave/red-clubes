@@ -178,6 +178,9 @@ public class UsuarioService {
 
         usuarioActividadRepository.deleteByUsuarioId(usuario.getId());
         usuarioClubRepository.deleteByUsuarioId(usuario.getId());
+        // Los borrados se mandan ya: si no, el alta de un club que el usuario conserva sale antes
+        // que su borrado y choca con la restricción única usuario-club.
+        usuarioClubRepository.flush();
 
         for (AsignacionUsuarioRequest asignacion : asignaciones) {
             if (asignacion.clubId() == null || asignacion.rolClub() == null) {
