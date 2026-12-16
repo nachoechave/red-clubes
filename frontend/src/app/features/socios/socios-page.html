@@ -260,7 +260,7 @@
           }
           <label><span>DNI</span><input name="socioDni" [(ngModel)]="socioForm.dni" /></label>
           <label><span>Email</span><input type="email" name="socioEmail" [(ngModel)]="socioForm.email" /></label>
-          @if (socioForm.tipoPersona !== 'EMPRESA') { <label><span>Fecha de nacimiento</span><input type="date" name="socioFechaNacimiento" [(ngModel)]="socioForm.fechaNacimiento" /></label> }
+          @if (socioForm.tipoPersona !== 'EMPRESA') { <label><span>Fecha de nacimiento</span><rc-fecha name="socioFechaNacimiento" [max]="hoy" [(ngModel)]="socioForm.fechaNacimiento" /></label> }
           <label><span>Teléfono</span><input name="socioTelefono" [(ngModel)]="socioForm.telefono" /></label>
           <label class="wide"><span>Dirección</span><textarea name="socioDireccion" [(ngModel)]="socioForm.direccion"></textarea></label>
           <label><span>Estado</span><select name="socioEstado" [(ngModel)]="socioForm.estado"><option value="ACTIVO">ACTIVO</option><option value="INACTIVO">INACTIVO</option></select></label>

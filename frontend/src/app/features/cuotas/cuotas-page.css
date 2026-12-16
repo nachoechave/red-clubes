@@ -76,6 +76,7 @@
 }
 
 .cuo-form input,
+.cuo-form ::ng-deep :is(rc-fecha input, rc-mes select),
 .cuo-cobro input,
 .cuo-cobro select,
 .cuo-anular input {
@@ -91,6 +92,19 @@
 
 .cuo-cobro input {
   width: 140px;
+}
+
+.cuo-form input,
+.cuo-form ::ng-deep :is(rc-fecha input, rc-mes select) {
+  margin-top: 0;
+}
+
+.cuo-form rc-fecha {
+  width: 170px;
+}
+
+.cuo-form rc-mes {
+  width: 240px;
 }
 
 /* Resumen del período */

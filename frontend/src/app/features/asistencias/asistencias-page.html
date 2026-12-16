@@ -20,8 +20,8 @@
       </label>
       <label>
         <span>Fecha</span>
-        <input type="date" [ngModel]="fecha()" (ngModelChange)="cambiarFecha($event)"
-          [attr.min]="puedeOperarClubActual() ? null : hoy" [attr.max]="puedeOperarClubActual() ? null : hoy" />
+        <rc-fecha [ngModel]="fecha()" (ngModelChange)="cambiarFecha($event)"
+          [min]="puedeOperarClubActual() ? null : hoy" [max]="puedeOperarClubActual() ? null : hoy" />
       </label>
     </div>
     @if (asistencia().length > 0) {

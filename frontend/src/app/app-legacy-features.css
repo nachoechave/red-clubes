@@ -374,6 +374,17 @@ dd {
   box-shadow: none;
 }
 
+.select-label rc-fecha {
+  flex: 1 1 auto;
+  min-width: 150px;
+}
+
+.select-label rc-fecha input {
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+}
+
 .reports-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
